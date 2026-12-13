@@ -50,7 +50,7 @@ public static partial class IngredientParser
         return new(amount, unit, food, note, original);
     }
 
-    private static (decimal? Amount, string Rest) ReadAmount(string s)
+    private static (decimal? Amount, string Remainder) ReadAmount(string s)
     {
         var f = FractionStart().Match(s);
         if (f.Success)
