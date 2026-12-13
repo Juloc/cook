@@ -91,3 +91,10 @@
 .badge.sm { font-size: 10.5px; }
 .add { display: flex; align-items: center; gap: 6px; padding: 6px 8px; border-radius: var(--r-l); color: var(--text-3); text-decoration: none; font-size: 13px; border: 1px dashed var(--line-2); }
 .add .icon { width: 14px; height: 14px; }
+/* fixes after the first look */
+@media (max-width: 899px) { .wide-only { display: none; } }
+.fchips { margin-top: 0; margin-bottom: var(--s4) !important; }
+.meal .g { flex: 1 1 calc(100% - 44px); }
+.meal .badge { margin-left: 38px; }
+@media (max-width: 899px) { .meal .g { flex: 1 1 0; } .meal .badge { margin-left: 0; } }
+@media (max-width: 899px) { .page-head .btn.page-back { display: none; } .page-head .page-title { display: block !important; } }
