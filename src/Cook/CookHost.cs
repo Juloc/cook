@@ -22,27 +22,22 @@ public static class CookHost
     public static BaseAppOptions Options => new(AppIdValue, "Kochbuch", typeof(CookHost).Assembly)
     {
         Migrations = [Migrations],
-        Description = new Localized("A small list of things to remember.", "Eine kleine Liste von Dingen, die man nicht vergessen will."),
-        Icon = "bookmark",
+        Description = new Localized("The household's recipes: collect, find, cook, plan the week.", "Die Rezepte des Haushalts: sammeln, finden, kochen, die Woche planen."),
+        Icon = "fork",
         // the file part (decision 407): a person keeps files, attaches them to an entry and shares one by link; the page /files is in the menu
         Files = new FilesOptions(),
-        // the one setting of the list: the person's own filter, which is also the default of the "open only" choice
-        Settings = [SettingRule.Bool("items.hideDone", SettingScope.Person)],
         // the menu: the list, and the settings at the foot (and in the person menu)
         Places =
         [
-            new("/overview", "nav.overview", "activity", "items.read"),
-            new("/", "nav.items", "list", "items.read"),
-            new("/timeline", "nav.timeline", "calendar", "items.read"),
-            new("/ask", "nav.ask", "spark", "items.read"),
-            new(FilePaths.List, "nav.files", "folder", Permissions.Session),
+            new("/", "nav.recipes", "book", "recipes.read"),
+            new("/woche", "nav.week", "calendar", "recipes.read"),
             new("/settings", "settings.title", "sliders", Permissions.Session, Foot: true),
         ],
         Roles =
         [
             new(Roles.Admin, new Localized("Administrator", "Administration")),
-            new("member", new Localized("Member", "Mitglied"), ["items.read", "items.write"]),
-            new("viewer", new Localized("Viewer", "Leser"), ["items.read"]),
+            new("member", new Localized("Member", "Mitglied"), ["recipes.read", "recipes.write"]),
+            new("viewer", new Localized("Viewer", "Leser"), ["recipes.read"]),
         ],
     };
 
@@ -67,23 +62,12 @@ public static class CookHost
         if (args.Contains(ConnectDemoFlag) || args.Contains(DeskDemoFlag)) definition = definition with { Connect = ConnectDemo };
         if (args.Contains(DeskDemoFlag))
             definition = definition with { Desk = new Base.Web.Desk.DeskOptions { OwnPlaces = true, Apps = _ => [new("todo", "Todo", "/icon.svg", "/", Symbol: "check"), new("calendar", "Calendar", "/icon.svg", "https://calendar.example.com/", "dates", Symbol: "calendar"), new("notes", "Notes", "/icon.svg", "https://notes.example.com/", Symbol: "school")] } };
-        builder.Services.AddBinPurge("sk_items");        // the housekeeping of the bin (decision 484): what went into it more than 30 days ago is removed
-        builder.Services.AddScoped<IHintNames, Items.ItemHintNames>();        // the name in the toast of a delete (decision 571): the title, only if the person may read the entry
+        builder.Services.AddBinPurge("recipes");        // the housekeeping of the bin (decision 484): what went into it more than 30 days ago is removed
+        builder.Services.AddScoped<IHintNames, Recipes.RecipeHintNames>();        // the name in the toast of a delete (decision 571): the title, only if the person may read the entry
         builder.AddBase(definition);
         var app = builder.Build();
         app.UseBase();
         app.MapBase();
-        // the live channel as an app uses it: a stream of "the list changed" for the person who asks, and a write that publishes it (the notification after a committed write, in this process)
-        app.MapLiveStream("/api/live/items", "items.read", caller => "items:" + caller.UserId);
-        var live = app.Services.GetRequiredService<LiveHub>();
-        app.Services.GetRequiredService<WriteNotifier>().Subscribe(done =>
-        {
-            if (done.UserId is { } user && done.Service.Namespace == typeof(CookHost).Namespace + ".Items" && done.Service.Name is "CreateItem" or "UpdateItem" or "DeleteItem" or "TrashItem" or "UndoTrashItem" or "SetItemDone" or "DeleteItems" or "ApiCreateItem")
-            {
-                live.Publish("items:" + user, "changed");
-                live.PublishRegion("items:" + user, "counts");
-            }
-        });
         return app;
     }
 

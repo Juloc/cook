@@ -25,10 +25,10 @@ Built on the shared base of the app family. base version: **2.0.1-dev.9** (the c
 | Where | What |
 |---|---|
 | `src/Cook/CookHost.cs` | The app's definition (`BaseAppOptions`) and the four calls: `AddBase`, `StartBaseAsync`, `UseBase`, `MapBase`. |
-| `src/Cook/Data/Items/` | Records: parameters, inputs, rows, one folder per topic. An input checks itself. |
+| `src/Cook/Data/Recipes/` | Records: parameters, inputs, rows, one folder per topic. An input checks itself. |
 | `src/Cook/Logic/` | Writes and rules of more than one statement; a method takes a transaction (made when the app needs it). |
-| `src/Cook/Service/Items/` | One class per operation (area, operation, permission). The example feature's services; replace them by what the app is for and keep the pattern. |
-| `src/Cook/Pages/Items/` | One class per page (`ItemsPage.cs`, with `ItemsPage.css` or `.js` beside it when it needs them). |
+| `src/Cook/Service/Recipes/` | One class per operation (area, operation, permission). |
+| `src/Cook/Pages/Recipes/` | One class per page (`RecipesPage.cs`, with `RecipesPage.css` or `.js` beside it when it needs them). |
 | `src/Cook/Components/` | Parts of the app's own subject only, each told to the base chief; never a stopgap or a copy of a base part (CODE-07), each with its `.css` and `.js` beside it. |
 | `src/Cook/Integrations/`, `Workers/` | Only when needed: code that talks to another system; background and timed jobs. |
 | `src/Cook/Texts/` | `de.txt` and `en.txt`: every text a person reads. |
