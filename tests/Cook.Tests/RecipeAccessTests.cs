@@ -1,3 +1,4 @@
+using System.Net;
 using Base.Core;
 using Base.Service;
 using Cook.Recipes;
@@ -47,5 +48,64 @@ public class RecipeAccessTests
         var v = await kit.AddPersonAsync("Viewer", "viewer");
         var result = await RunAs<RecipeForm, Guid, CreateRecipe>(kit, v, Form("Nein", false));
         Assert.False(result.Ok);
+    }
+
+    [Fact]
+    public async Task B_gets_404_on_every_read_and_write_of_As_private_recipe_also_through_restore()
+    {
+        await using var kit = await AppKit.StartAsync();
+        var a = await kit.AddPersonAsync("Person A", "member");
+        var b = await kit.AddPersonAsync("Person B", "member");
+        var id = (await RunAs<RecipeForm, Guid, CreateRecipe>(kit, a, Form("Geheim", true))).Value;
+
+        async Task AllNotFoundForB()
+        {
+            AssertNotFound(await RunAs<Guid, RecipeDetail, ReadRecipe>(kit, b, id));
+            AssertNotFound(await RunAs<RecipeChange, None, UpdateRecipe>(kit, b, new RecipeChange(id, Form("Mein", false))));
+            AssertNotFound(await RunAs<Guid, None, DeleteRecipe>(kit, b, id));
+            AssertNotFound(await RunAs<Guid, None, UndoDeleteRecipe>(kit, b, id));
+        }
+
+        await AllNotFoundForB();
+        AssertNotFound(await RunAs<Guid, string, ReadRecipeName>(kit, b, id));
+        foreach (var url in new[] { $"/rezepte/{id}", $"/rezepte/{id}/edit" })
+            Assert.Equal(HttpStatusCode.NotFound, (await kit.Client.SendAsync(kit.Get(url, b.Token))).StatusCode);
+
+        // in the bin it is as unreachable as before, and B cannot take it out
+        Assert.True((await RunAs<Guid, None, DeleteRecipe>(kit, a, id)).Ok);
+        await AllNotFoundForB();
+        AssertNotFound(await RunAs<Guid, string, ReadRecipeName>(kit, b, id));
+
+        // A still can, and finds it as it was
+        Assert.True((await RunAs<Guid, None, UndoDeleteRecipe>(kit, a, id)).Ok);
+        Assert.Equal("Geheim", (await RunAs<Guid, RecipeDetail, ReadRecipe>(kit, a, id)).Value.Name);
+    }
+
+    [Fact]
+    public async Task A_member_adds_reads_changes_deletes_and_undoes_and_the_pages_show_it()
+    {
+        await using var kit = await AppKit.StartAsync();
+        var a = await kit.AddPersonAsync("Person A", "member");
+        var id = (await RunAs<RecipeForm, Guid, CreateRecipe>(kit, a, Form("Suppe", false))).Value;
+        var page = await (await kit.Client.SendAsync(kit.Get($"/rezepte/{id}", a.Token))).Content.ReadAsStringAsync();
+        Assert.Contains("Suppe", page);
+        Assert.Contains("Zwiebel", page);
+        Assert.Contains("Essen", page);
+        Assert.Contains("Suppe", await (await kit.Client.SendAsync(kit.Get("/", a.Token))).Content.ReadAsStringAsync());
+
+        Assert.True((await RunAs<RecipeChange, None, UpdateRecipe>(kit, a, new RecipeChange(id, Form("Eintopf", false)))).Ok);
+        Assert.Equal("Eintopf", (await RunAs<Guid, RecipeDetail, ReadRecipe>(kit, a, id)).Value.Name);
+
+        Assert.True((await RunAs<Guid, None, DeleteRecipe>(kit, a, id)).Ok);
+        AssertNotFound(await RunAs<Guid, RecipeDetail, ReadRecipe>(kit, a, id));
+        Assert.Empty((await RunAs<RecipesQuery, Page<RecipeRow>, ReadRecipes>(kit, a, new RecipesQuery())).Value.Items);
+        Assert.True((await RunAs<Guid, None, UndoDeleteRecipe>(kit, a, id)).Ok);
+        Assert.Equal(2, (await RunAs<Guid, RecipeDetail, ReadRecipe>(kit, a, id)).Value.Ingredients.Count);
+    }
+
+    private static void AssertNotFound<T>(Result<T> result)
+    {
+        Assert.False(result.Ok);
+        Assert.Equal(ErrorKind.NotFound, result.Error!.Kind);
     }
 }
