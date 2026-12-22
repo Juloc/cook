@@ -11,7 +11,7 @@ namespace Cook.Shopping;
 /// a change of another person arrives by the live region, which replaces the rows only, so what is being typed stays.
 /// </summary>
 [Page("/liste", "list.read", MaxBody = 65536)]
-[Budget(Kb = 500)]        // a shopping list is read whole in the shop (at most 150 rows), and each row carries its own tick form
+[Budget(Kb = 500, Trips = 4)]        // a shopping list is read whole in the shop (at most 150 rows), and each row carries its own tick form; the fourth trip reads what is low in stock
 public sealed class ListPage(ReadList read, ReadLow low, AddLowToList addLow, AddToList add, Tick tick, Untick untick, FinishRun finish) : Page
 {
     private ListView _view = new([], Guid.Empty, [], false);

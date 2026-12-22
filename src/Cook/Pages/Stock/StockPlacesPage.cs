@@ -38,8 +38,9 @@ public sealed class StockPlacesPage(ReadStock read) : Page
                 .Where(x => x.Lots.Count > 0 || (x.Item.Empty && x.Item.PlaceId == place.Id))
                 .ToList();
             if (rows.Count == 0) continue;
-            var head = new El(Tag.H2, place.Id is null ? (IComponent)new Say("stock.no_place") : new Text(place.Name)).Class("ct");
-            cards.Add(new Card(null, head, new RowList(rows.Select(r => (IComponent)Row(r.Item, r.Lots)).ToArray())));
+            // the base's card with a name of the data in its head; open, and foldable
+            cards.Add(new FoldCard(place.Id is null ? "stock.no_place" : "stock.place", new RowList(rows.Select(r => (IComponent)Row(r.Item, r.Lots)).ToArray()))
+            { TitleText = place.Id is null ? null : place.Name, Open = true });
         }
         // three cards side by side on a wide screen, one under the other on a phone (the base has no grid that takes as many columns as fit)
         foreach (var row in cards.Chunk(Columns))
