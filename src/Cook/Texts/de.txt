@@ -83,6 +83,7 @@ settings.sub.lists = Anlegen, umbenennen, sortieren
 hint.to_list = {n} Zutaten auf die Liste gesetzt.
 hint.list_outdated = Jemand hat den Eintrag gerade geändert.
 hint.list_finished = Einkauf fertig: {n} Einträge abgeräumt.
+hint.list_cart_empty = Noch nichts im Wagen.
 hint.list_restored = Zurück im Wagen.
 hint.entry_deleted = „{name}“ von der Liste genommen.
 hint.entry_deleted.plain = Eintrag von der Liste genommen.

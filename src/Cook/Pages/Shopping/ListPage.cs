@@ -59,7 +59,7 @@ public sealed class ListPage(ReadList read, AddToList add, Tick tick, Untick unt
             case "finish":
             {
                 var done = await c.Run(finish, new FinishInput(list));
-                if (!done.Ok) return done.Error!.Code == "cart.empty" ? PageResult.Redirect(here) : PageResult.From(done.Error!);
+                if (!done.Ok) return done.Error!.Code == "cart.empty" ? PageResult.Redirect(here, "hint.list_cart_empty") : PageResult.From(done.Error!);
                 return PageResult.Redirect(here, "hint.list_finished", [("n", done.Value.Cleared)], new HintAction($"/liste/fertig/{done.Value.RunId:D}/zurueck", "common.undo", Post: true));
             }
             default:
@@ -83,11 +83,9 @@ public sealed class ListPage(ReadList read, AddToList add, Tick tick, Untick unt
         if (!_canWrite) return;
 
         List<IComponent> actions = [];
-        if (_view.Entries.Any(e => e.InCart))
-        {
-            page.Add(new Form(address, new HiddenField("do", "finish")) { Id = "finish", Layout = "" });
-            actions.Add(new Button("list.finish", ButtonKind.Primary) { FormId = "finish", IconName = Ic.Check });
-        }
+        // always there: only the list itself is live, so a button that comes with the first tick would show after a reload only
+        page.Add(new Form(address, new HiddenField("do", "finish")) { Id = "finish", Layout = "" });
+        actions.Add(new Button("list.finish", ButtonKind.Primary) { FormId = "finish", IconName = Ic.Check });
         actions.Add(new LinkButton("/liste/mehrere?list=" + _view.ListId.ToString("D"), "list.many", ButtonKind.Quiet) { IconName = Ic.List, InMenu = true, Dialog = true });
         actions.Add(new LinkButton("/settings/lists", "lists.manage", ButtonKind.Quiet) { IconName = Ic.Sliders, InMenu = true });
         page.Add(new ActionBar(null, null, [.. actions]));

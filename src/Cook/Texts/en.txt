@@ -83,6 +83,7 @@ settings.sub.lists = Add, rename, sort
 hint.to_list = {n} ingredients put on the list.
 hint.list_outdated = Somebody has just changed that entry.
 hint.list_finished = Shopping done: {n} entries cleared.
+hint.list_cart_empty = Nothing is in the cart yet.
 hint.list_restored = Back in the cart.
 hint.entry_deleted = "{name}" taken off the list.
 hint.entry_deleted.plain = Entry taken off the list.
