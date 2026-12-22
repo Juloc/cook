@@ -23,6 +23,8 @@ public static class CookHost
         Migrations = [Migrations],
         Description = new Localized("Household: the recipes of the home, typed in once and found again.", "Haushalt: die Rezepte zu Hause, einmal eingetippt und schnell wiedergefunden."),
         Icon = "fork",
+        // black and white (the base mirrors a neutral accent: dark on light, light on dark); the same value as --accent-color in Assets/app.css
+        AccentColor = "#1f1f1f",
         // the menu: the list, and the settings at the foot (and in the person menu)
         Places =
         [
