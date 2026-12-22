@@ -10,7 +10,7 @@ cook keeps **the household's recipes and what is cooked when**: collecting recip
 
 From the stack `mealie` in the private stack repository (read only):
 
-- Mealie **v3.29.0**, one container, kept current by Renovate. Port 9925, on the shared proxy network.
+- Mealie, one container.
 - **One data volume, no PostgreSQL**: Mealie's default SQLite database with images and backups in `/app/data`.
 - **Nothing else is set**: no mail, no OpenID/LDAP sign-in, no AI key (Mealie can use OpenAI for importing recipes and parsing ingredients), no extra settings beyond the time zone.
 - Stack in the repository since 2025-10; no other stack or JulOS code refers to it.

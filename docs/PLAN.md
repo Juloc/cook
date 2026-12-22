@@ -16,7 +16,7 @@ Out: the shopping list and the stock (`pantry`), nutrition and calories (`health
 
 ## What exists today: Mealie (looked at read-only on 2026-12-11)
 
-Stack `mealie`: one container, Mealie v3.29.0, port 9925, one data volume with Mealie's SQLite database, no mail, no outside sign-in, only the time zone set. Counted in the database (read-only, counts only):
+One Mealie container with its own SQLite database. Counted in the database (read-only, counts only):
 
 | What | Count | What it says |
 |---|---|---|
@@ -40,7 +40,7 @@ Stack `mealie`: one container, Mealie v3.29.0, port 9925, one data volume with M
 | `life` | reads meals from `health` (the meal log is health's); from cook at most "new recipes added". life owns no cook data. |
 | `calendar` | cook may deliver the planned meals as dates into calendar's door (later, a choice in the settings). |
 | `Produkte` (new app, 2026-12-13) | owns `foods` (generic: "Zwiebel") and `products` (a pack with barcode). cook's `food_id` points to `foods.id`, never to a product; cook's text stays as the fallback. Through connect with `catalog.read` (search, batch by ids up to 200, nutrition per 100 g, grams per piece/EL/TL and per ml) and `catalog.add` (a new food, marked "neu"); later `prices.read` (median price per food) for price per serving. cook computes nutrition and price per serving itself and keeps no copy of them; Produkte keeps nothing about recipes. Its plan: the products folder's `docs/PLAN.md`. |
-| `health` | **owns the meal log** (the owner's decision, relayed by the coordinator on 2026-12-13: "Gesundheit führt es"). When a person presses "Gegessen" in cook, cook writes that entry (day, meal, recipe name, servings) to health through health's door; cook keeps no log of its own. Without health connected the button is hidden. |
+| `health` | **owns the meal log** (the owner's decision of 2026-12-13). When a person presses "Gegessen" in cook, cook writes that entry (day, meal, recipe name, servings) to health through health's door; cook keeps no log of its own. Without health connected the button is hidden. |
 | `pages` | public recipe pages only if the owner ever wants sharing outside the household (not planned). |
 
 ## Main screens (mockups `docs/mockup-*.png`, sources in `docs/mockup/`)
@@ -113,7 +113,7 @@ Features of other apps: `docs/FEATURES.md`. His answers, with his words where he
 3. **Ordering:** categories, favourites and stars; search by ingredients on hand (with pantry); collections ("Kochbücher"); bulk edit.
 4. **In the recipe:** scale servings, print as a recipe card, AI substitutes, **nutrition and price per serving** (values from the shared product catalogue, see 9).
 5. **Cooking:** one step at a time, screen stays on, timers from the text; read steps aloud; voice commands (later slice).
-6. **Week:** plan by day and meal; AI proposals for empty days. His rhythm: **meal prep**, "2 Gerichte fürs Mittagessen unter der Woche und eins am Wochenende": two dishes cover Monday to Friday lunch, one dish the weekend; the plan puts one cooked dish over several days and counts portions.
+6. **Week:** plan by day and meal; AI proposals for empty days. The rhythm: **meal prep**: two dishes cover Monday to Friday lunch, one dish the weekend; the plan puts one cooked dish over several days and counts portions.
 7. **Healthier with AI:** likes and dislikes per person (proposals and recipes respect them); a "healthier version" button (the person decides whether to keep it); goals from `health`; "Worauf habe ich Lust?" (a sentence, the AI searches own recipes or proposes new ones).
 8. **pantry:** missing items onto the list (recipe and whole week), "da / fehlt" per ingredient, stock deducted after cooking. His note: pantry is run by people, often corrected and not always booked exactly; so "da / fehlt" is a hint, never a block, and the deduction is a proposal that is easy to correct.
 9. **Product catalogue:** one shared catalogue of foods and products (barcode, nutrition, sub-ingredients, photo read by AI) used by cook, pantry, receipts, health and life, **in a new app of its own, "Produkte"**. cook reads foods and nutrition from it and adds new foods through its door; cook keeps only the link (`food_id`) and its own text when the app is absent. This changes pantry's plan (pantry no longer owns the food names): to be agreed with the pantry, receipts and health chiefs through the coordinator.
