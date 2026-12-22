@@ -1,4 +1,4 @@
-# Kochbuch: the app and its PostgreSQL (OPS-01, OPS-02). Start: docker compose up -d --build; the setup code: docker compose logs app
+# Haushalt: the app and its PostgreSQL (OPS-01, OPS-02). Start: docker compose up -d --build; the setup code: docker compose logs app
 name: cook
 
 services:

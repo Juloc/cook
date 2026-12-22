@@ -1,2 +1,0 @@
-# Indonesian, used only when an app lists "id" in BaseAppOptions.Languages (the app does not; the tests do, decision 563). Only the few texts that have a sure translation. Every other text reads as English.
-nav.recipes = Resep
