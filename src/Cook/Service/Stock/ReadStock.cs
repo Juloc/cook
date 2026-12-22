@@ -25,7 +25,7 @@ public sealed class ReadStock(Zones zones, TimeProvider clock) : Service<StockQu
         with s as (
           select t.id, t.name, t.edible, t.aisle_id, a.name as aisle, t.place_id, up.name as usual, t.min_quantity, t.min_unit,
             coalesce(sum(l.quantity), 0) as total,
-            sum(l.quantity) filter (where lower(l.unit) = lower(t.min_unit)) as have,
+            trim_scale(sum(l.quantity * unit_factor(l.unit)) filter (where unit_base(l.unit) = unit_base(t.min_unit)) / unit_factor(t.min_unit)) as have,
             min(l.best_before) filter (where l.frozen_on is null and l.quantity > 0) as bb,
             coalesce(bool_or(l.frozen_on is not null) filter (where l.quantity > 0), false) as frozen,
             coalesce(json_agg(json_build_object('i', l.id, 'v', l.version, 'q', l.quantity, 'u', l.unit, 'p', l.place_id, 'n', lp.name, 'b', l.best_before, 'o', l.opened_on, 'f', l.frozen_on)

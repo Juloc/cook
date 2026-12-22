@@ -16,13 +16,13 @@ public sealed class AddLowToList : Service<AddLowInput, AddResult>
         if (await StockWrites.LockAsync(c.Tx, c.In.ThingId, c.Ct) is not { } name) return Error.NotFound();
         var low = await c.Tx.QueryAsync("""
             select t.min_quantity - coalesce(s.have, 0), t.min_unit from things t
-            cross join lateral (select sum(l.quantity) filter (where lower(l.unit) = lower(t.min_unit)) as have, coalesce(sum(l.quantity), 0) as total
+            cross join lateral (select trim_scale(sum(l.quantity * unit_factor(l.unit)) filter (where unit_base(l.unit) = unit_base(t.min_unit)) / unit_factor(t.min_unit)) as have, coalesce(sum(l.quantity), 0) as total
                                 from stock_lots l where l.thing_id = t.id and l.deleted_at is null) s
             where t.id = $1 and t.tracked and coalesce(s.have, 0) < t.min_quantity and (s.have is not null or s.total = 0)
               and not exists (select 1 from shopping_entries e join shopping_lists sl on sl.id = e.list_id and sl.deleted_at is null where e.thing_id = t.id and e.deleted_at is null)
             """, r => (Missing: r.GetDecimal(0), Unit: r.GetString(1)), c.Ct, c.In.ThingId);
         if (low.Count == 0) return new AddResult(0, 0, list);
-        return await ListWrites.AddAsync(c.Tx, c.UserId, list, [new ListLine(name, Quantity.Text(low[0].Missing, low[0].Unit), low[0].Unit, "")], null, c.Ct);
+        return await ListWrites.AddAsync(c.Tx, c.UserId, list, [new ListLine(name, Quantity.Text(Quantity.Up(low[0].Missing), low[0].Unit), low[0].Unit, "")], null, c.Ct);
     }
 }
 

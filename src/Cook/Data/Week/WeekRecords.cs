@@ -1,4 +1,5 @@
 using System.Globalization;
+using Cook.Stock;
 
 namespace Cook.Week;
 
@@ -58,13 +59,13 @@ public sealed record NeedsInput(DateOnly? Day = null, Guid? RecipeId = null);
 /// <param name="Amount">What this dish still needs; null: some.</param>
 public sealed record NeedDish(Guid RecipeId, string Recipe, decimal? Amount);
 
-/// <summary>One thing in one unit that is missing: what to buy over all dishes, and each dish's part.</summary>
+/// <summary>One thing in one unit (or units that convert, shown in the first dish's) that is missing: what to buy over all dishes, and each dish's part.</summary>
 /// <param name="Amount">What is still missing; null: some.</param>
 /// <param name="AtHome">What the stock already covers of it.</param>
 public sealed record Need(string Food, string Unit, decimal? Amount, decimal AtHome, IReadOnlyList<NeedDish> Dishes)
 {
     /// <summary>What a tick of the dialog posts.</summary>
-    public string Key => Food.ToLowerInvariant() + "|" + Unit.ToLowerInvariant();
+    public string Key => Food.ToLowerInvariant() + "|" + Quantity.Base(Unit);
 }
 
 public sealed record NeedsView(DateOnly Monday, IReadOnlyList<Need> Needs);

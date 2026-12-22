@@ -3,7 +3,7 @@ using Base.Service;
 
 namespace Cook.Stock;
 
-/// <summary>The things below their least quantity, by name, each with whether it is on a shopping list already. A thing with stock in another unit only is not compared.</summary>
+/// <summary>The things below their least quantity, by name, each with whether it is on a shopping list already. A thing with stock only in units that do not convert to the minimum's is not compared.</summary>
 [Tool]
 public sealed class ReadLow : Service<LowInput, List<LowItem>>
 {
@@ -12,7 +12,7 @@ public sealed class ReadLow : Service<LowInput, List<LowItem>>
     private const string Sql = """
         select id, name, coalesce(have, 0), min_quantity, min_unit, on_list from (
           select t.id, t.name, t.min_quantity, t.min_unit,
-            sum(l.quantity) filter (where lower(l.unit) = lower(t.min_unit)) as have, coalesce(sum(l.quantity), 0) as total,
+            trim_scale(sum(l.quantity * unit_factor(l.unit)) filter (where unit_base(l.unit) = unit_base(t.min_unit)) / unit_factor(t.min_unit)) as have, coalesce(sum(l.quantity), 0) as total,
             exists (select 1 from shopping_entries e join shopping_lists sl on sl.id = e.list_id and sl.deleted_at is null where e.thing_id = t.id and e.deleted_at is null) as on_list
           from things t left join stock_lots l on l.thing_id = t.id and l.deleted_at is null
           where t.tracked and t.min_quantity is not null

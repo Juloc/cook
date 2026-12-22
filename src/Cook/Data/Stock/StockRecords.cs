@@ -10,7 +10,7 @@ public sealed record StockAmount(decimal Quantity, string Unit);
 
 /// <summary>
 /// One thing of the stock. <see cref="Lots"/> stand in the order they are used (opened first, then the earliest best before). <see cref="Have"/> is what there is in the unit of the least quantity;
-/// null when there is stock in other units only (then nothing is compared).
+/// null when there is stock only in units that do not convert to it (then nothing is compared).
 /// </summary>
 public sealed record StockItem(Guid Id, string Name, bool Edible, Guid? AisleId, string? Aisle, Guid? PlaceId, string? UsualPlace, Guid? ProposedPlaceId, decimal? Minimum, string MinUnit, decimal? Have,
     IReadOnlyList<LotRow> Lots, DateOnly? BestBefore, bool Empty, bool Low, bool Expiring, bool Frozen, bool OnList)

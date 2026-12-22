@@ -15,8 +15,8 @@ public sealed class ReadRecipeStock : Service<Guid, List<IngredientStock>>
     protected override async ValueTask<Result<List<IngredientStock>>> Run(Call<Guid> c)
     {
         var rows = await c.Sql.QueryAsync("""
-            select i.position, i.amount,
-              coalesce(sum(l.quantity), 0), sum(l.quantity) filter (where lower(l.unit) = lower(i.unit))
+            select i.position, i.amount * unit_factor(i.unit),
+              coalesce(sum(l.quantity), 0), sum(l.quantity * unit_factor(l.unit)) filter (where unit_base(l.unit) = unit_base(i.unit))
             from recipes r
             join recipe_ingredients i on i.recipe_id = r.id
             join things t on lower(t.name) = lower(i.food) and t.tracked

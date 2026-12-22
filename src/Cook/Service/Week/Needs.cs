@@ -7,7 +7,7 @@ using Cook.Stock;
 namespace Cook.Week;
 
 /// <summary>
-/// What is missing for the cookings of a week: the ingredients of the recipes the caller may see, scaled to the planned servings and summed by thing and unit, less what the stock has of the same unit
+/// What is missing for the cookings of a week: the ingredients of the recipes the caller may see, scaled to the planned servings and summed by thing and unit (units that convert count as one, shown in the first one), less what the stock has of it
 /// and less what already stands on a list for that dish. A cooking is counted in the week it is cooked in (its first day), so one that reaches into the next week is not bought twice.
 /// Days that are over are not counted: what was cooked on Monday is not bought on Thursday.
 /// </summary>
@@ -40,7 +40,7 @@ internal static class NeedsRead
         var foods = lines.Select(l => l.Food.ToLowerInvariant()).Distinct().ToArray();
 
         var stock = (await sql.QueryAsync("""
-            select lower(t.name), lower(l.unit), sum(l.quantity) from things t join stock_lots l on l.thing_id = t.id and l.deleted_at is null
+            select lower(t.name), unit_base(l.unit), sum(l.quantity * unit_factor(l.unit)) from things t join stock_lots l on l.thing_id = t.id and l.deleted_at is null
             where t.tracked and lower(t.name) = any($1) group by 1, 2
             """, r => (Food: r.GetString(0), Unit: r.GetString(1), Total: r.GetDecimal(2)), ct, new object[] { foods }))
             .ToDictionary(x => (x.Food, x.Unit), x => x.Total);
@@ -55,7 +55,7 @@ internal static class NeedsRead
         var needs = new List<Need>();
         foreach (var thing in lines.GroupBy(l => l.Food.ToLowerInvariant()))
         {
-            var units = thing.GroupBy(l => (Unit: l.Unit.ToLowerInvariant(), Some: l.Amount is null)).ToList();
+            var units = thing.GroupBy(l => (Unit: Quantity.Base(l.Unit), Some: l.Amount is null)).ToList();
             foreach (var unit in units)
             {
                 // "some salt" beside a measured amount of the same thing says nothing more
@@ -63,7 +63,10 @@ internal static class NeedsRead
                 var home = 0m;
                 if (unit.Key.Some) { if (stock.Any(s => s.Key.Food == thing.Key && s.Value > 0)) continue; }
                 else stock.TryGetValue((thing.Key, unit.Key.Unit), out home);
-                var left = home;
+                // the stock is counted in the base unit; the row speaks in the unit its first dish wrote
+                var shown = unit.First().Unit;
+                var factor = Quantity.Factor(shown);
+                var left = home / factor;
                 var taken = 0m;
                 var dishes = new List<NeedDish>();
                 // the stock covers the dishes in the order they are cooked
@@ -73,12 +76,12 @@ internal static class NeedsRead
                     decimal? amount = null;
                     if (!unit.Key.Some)
                     {
-                        var whole = Math.Round(dish.Sum(l => l.Amount!.Value), 3);
+                        var whole = Math.Round(dish.Sum(l => l.Amount!.Value * Quantity.Factor(l.Unit)) / factor, 3);
                         var use = Math.Min(left, whole);
                         left -= use;
                         if (!onList) taken += use;
                         if (whole - use <= 0) continue;
-                        amount = whole - use;
+                        amount = Quantity.Up(whole - use);
                     }
                     if (!onList) dishes.Add(new NeedDish(dish.Key, dish.First().Name, amount));
                 }

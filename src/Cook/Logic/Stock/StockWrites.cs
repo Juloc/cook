@@ -48,25 +48,28 @@ internal static class StockWrites
     }
 
     /// <summary>
-    /// Takes a quantity of one unit out of a locked thing: from the opened lots first, then the one that runs out first (frozen ones last). Never more than there is; a lot that reaches zero goes to the bin.
-    /// Returns what was taken and what is left in that unit.
+    /// Takes a quantity of one unit (from lots of any unit that converts to it) out of a locked thing: from the opened lots first, then the one that runs out first (frozen ones last). Never more than there is; a lot that reaches zero goes to the bin.
+    /// Returns what was taken and what is left, in the unit asked.
     /// </summary>
     public static async ValueTask<(decimal Taken, decimal Left, string Unit)> UseAsync(SqlTx tx, Guid thing, decimal quantity, string unit, DateTimeOffset now, CancellationToken ct)
     {
         var lots = await tx.QueryAsync("""
-            select id, quantity, unit from stock_lots where thing_id = $1 and deleted_at is null and lower(unit) = lower($2) and quantity > 0
+            select id, quantity, unit from stock_lots where thing_id = $1 and deleted_at is null and unit_base(unit) = unit_base($2) and quantity > 0
             order by (opened_on is null), (frozen_on is not null), best_before nulls last, created_at, id
             for update
             """, r => (Id: r.GetGuid(0), Quantity: r.GetDecimal(1), Unit: r.GetString(2)), ct, thing, unit);
-        var rest = quantity;
+        var factor = Quantity.Factor(unit);
+        var rest = quantity * factor;
         foreach (var lot in lots)
         {
             if (rest <= 0) break;
-            var take = Math.Min(rest, lot.Quantity);
+            var one = Quantity.Factor(lot.Unit);
+            var take = Math.Min(rest, lot.Quantity * one);
             rest -= take;
-            await tx.ExecAsync("update stock_lots set quantity = $2, deleted_at = case when $2 = 0 then $3::timestamptz end where id = $1", ct, lot.Id, lot.Quantity - take, now);
+            await tx.ExecAsync("update stock_lots set quantity = $2, deleted_at = case when $2 = 0 then $3::timestamptz end where id = $1", ct, lot.Id, lot.Quantity - take / one, now);
         }
-        var taken = quantity - rest;
-        return (taken, lots.Sum(l => l.Quantity) - taken, lots.Count > 0 ? lots[0].Unit : unit);
+        var taken = quantity - rest / factor;
+        var left = lots.Sum(l => l.Quantity * Quantity.Factor(l.Unit)) / factor - taken;
+        return (taken, left, lots.FirstOrDefault(l => string.Equals(l.Unit, unit, StringComparison.OrdinalIgnoreCase)).Unit ?? unit);
     }
 }
