@@ -23,7 +23,7 @@ public sealed class ListSettingsPage(ListLists read, MoveList move) : Page
     public override void Define(PageBody page)
     {
         page.Title("lists.title").Back("/settings").Layout("narrow stack");
-        page.Add(SettingsRows.Table(_rows, "/settings/lists", "lists.title"));
+        page.Add(SettingsRows.Rows(_rows, "/settings/lists"));
         page.Add(new ActionBar(null, null, new LinkButton("/settings/lists/new", "lists.new", ButtonKind.Primary) { IconName = Ic.Plus, Dialog = true }));
     }
 }

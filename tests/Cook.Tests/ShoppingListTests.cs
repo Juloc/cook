@@ -83,6 +83,60 @@ public class ShoppingListTests
     }
 
     [Fact]
+    public async Task A_tick_counts_after_an_edit_and_only_a_newer_tick_or_untick_makes_it_outdated()
+    {
+        await using var kit = await AppKit.StartAsync();
+        var a = await kit.AddPersonAsync("Person A", "member");
+        await Add(kit, a, "Milch", "Brot");
+        async Task<EntryRow> Row(string name) => (await Read(kit, a)).Entries.Single(e => e.Name == name);
+        async Task<string> Set<TService>(Guid id, long version) where TService : Service<TickInput, TickResult> =>
+            (await RunAs<TickInput, TickResult, TService>(kit, a, new TickInput(id, version))).Value.Result;
+
+        // somebody changes amount and note; the tick made on the old row still counts
+        var old = await Row("Milch");
+        await Add(kit, a, "2 Milch");
+        Assert.Equal(TickResult.Done, await Set<Tick>(old.Id, old.Version));
+        var ticked = await Row("Milch");
+        Assert.True(ticked.InCart);
+
+        // only the text changes while it is in the cart: a late untick still works
+        Assert.True((await RunAs<EntryChange, None, UpdateEntry>(kit, a, new(ticked.Id, ticked.Version, "Milch", "3", "fresh", null, true))).Ok);
+        Assert.Equal(TickResult.Done, await Set<Untick>(ticked.Id, ticked.Version));
+        var open = await Row("Milch");
+
+        // unticked after that version: the old tick is outdated
+        Assert.Equal(TickResult.Outdated, await Set<Tick>(open.Id, old.Version));
+
+        // ticked again after the version an untick was made on: the late untick is dropped
+        Assert.Equal(TickResult.Done, await Set<Tick>(open.Id, open.Version));
+        var first = await Row("Milch");
+        Assert.Equal(TickResult.Done, await Set<Untick>(first.Id, first.Version));
+        Assert.Equal(TickResult.Done, await Set<Tick>(first.Id, (await Row("Milch")).Version));
+        Assert.Equal(TickResult.Outdated, await Set<Untick>(first.Id, first.Version));
+        Assert.True((await Row("Milch")).InCart);
+
+        // gone
+        var bread = await Row("Brot");
+        Assert.True((await RunAs<RemoveInput, int, RemoveFromList>(kit, a, new RemoveInput([bread.Id]))).Ok);
+        Assert.Equal(TickResult.Outdated, await Set<Tick>(bread.Id, bread.Version));
+        Assert.Equal(TickResult.Outdated, await Set<Untick>(bread.Id, bread.Version));
+    }
+
+    [Fact]
+    public async Task The_cursor_is_in_the_field_only_after_an_add_and_the_settings_can_be_sorted()
+    {
+        await using var kit = await AppKit.StartAsync();
+        var a = await kit.AddPersonAsync("Person A", "member");
+        async Task<string> Html(string url) => await (await kit.Client.SendAsync(kit.Get(url, a.Token))).Content.ReadAsStringAsync();
+        var list = (await Read(kit, a)).ListId;
+        Assert.DoesNotContain("autofocus", await Html("/liste"));
+        Assert.Contains("autofocus", await Html("/liste?list=" + list + "&neu=1"));
+        var aisles = await Html("/settings/aisles");
+        Assert.Contains("value=\"up\"", aisles);
+        Assert.Contains("value=\"down\"", aisles);
+    }
+
+    [Fact]
     public async Task Shopping_done_clears_the_cart_and_undo_puts_it_back()
     {
         await using var kit = await AppKit.StartAsync();

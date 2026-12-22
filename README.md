@@ -4,7 +4,7 @@ Household keeps your shopping list and your recipes where everybody at home can 
 
 ## What it does today
 
-- **One shopping list for the home.** Write "3 milk" or "200 g feta", several lines at once, and everybody sees it at once. The rows are grouped by aisle; a tick moves a thing into the cart, "Shopping done" clears the cart, and both can be taken back. You can keep several lists and set the names and order of the aisles.
+- **One shopping list for the home.** Write "3 milk" or "200 g feta" (or paste several lines via "Several at once") and everybody sees it at once. The rows are grouped by aisle; a tick moves a thing into the cart, "Shopping done" clears the cart, and both can be taken back. You can keep several lists and set the names and order of the aisles.
 - **From a recipe to the list.** Tick the ingredients you are missing and put them on the list. A private recipe's name is shown to nobody else.
 - **Type a recipe once.** One ingredient per line ("200 g rice", "1 onion"), one step per line. Amount, unit and food are read from the line, and what you typed is kept.
 - **Find it again.** Search by name or by ingredient, show only your favourites or what takes up to 30 or 60 minutes, and sort by name or time.

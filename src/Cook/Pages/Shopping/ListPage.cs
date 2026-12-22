@@ -5,7 +5,8 @@ using Base.Ui;
 namespace Cook.Shopping;
 
 /// <summary>
-/// The shopping list: the field to write things down on top (the cursor is in it), the list to choose when there is more than one, and the rows. A tick posts and swaps the rows;
+/// The shopping list: one line to write a thing down with a plus beside it, the list to choose when there is more than one, and the rows. Opening it puts the cursor nowhere (a phone's keyboard would
+/// cover the list); after something was added it returns to the field. "Shopping done" is in the page's actions while the cart holds something. A tick posts and swaps the rows;
 /// a change of another person arrives by the live region, which replaces the rows only, so what is being typed stays.
 /// </summary>
 [Page("/liste", "list.read", MaxBody = 65536)]
@@ -14,12 +15,21 @@ public sealed class ListPage(ReadList read, AddToList add, Tick tick, Untick unt
 {
     private ListView _view = new([], Guid.Empty, [], false);
     private bool _canWrite;
+    private bool _added;
+
+    /// <summary>The lines of a written or pasted text, one thing each.</summary>
+    public static List<AddItem> Items(string text) =>
+        text.Replace('\r', '\n').Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).Select(t => new AddItem(t)).ToList();
+
+    /// <summary>Where an add leads: the list again, with the cursor back in the field.</summary>
+    public static string AfterAdd(Guid list) => Address(list) + "&neu=1";
 
     public static string Address(Guid list) => "/liste?list=" + list.ToString("D");
 
     public override async ValueTask Load(PageContext c)
     {
         _canWrite = c.Allows("list.write");
+        _added = c.Query("neu") == "1";
         var result = await c.Run(read, new ReadListInput(c.QueryGuid("list")));
         if (!result.Ok) { c.Fail(result.Error!); return; }
         _view = result.Value;
@@ -33,9 +43,8 @@ public sealed class ListPage(ReadList read, AddToList add, Tick tick, Untick unt
         {
             case "add":
             {
-                var lines = form.Get("text").Replace('\r', '\n').Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
-                var added = await c.Run(add, new AddInput(lines.Select(t => new AddItem(t)).ToList(), list));
-                return added.Ok ? PageResult.Redirect(Address(added.Value.ListId)) : PageResult.From(added.Error!);
+                var added = await c.Run(add, new AddInput(Items(form.Get("text")), list));
+                return added.Ok ? PageResult.Redirect(AfterAdd(added.Value.ListId)) : PageResult.From(added.Error!);
             }
             case "tick":
             {
@@ -44,7 +53,8 @@ public sealed class ListPage(ReadList read, AddToList add, Tick tick, Untick unt
                 var input = new TickInput(id, version);
                 var ticked = await c.Run(form.Get(TickButton.Field) == "false" ? untick : (Base.Service.Service<TickInput, TickResult>)tick, input);
                 if (!ticked.Ok) return PageResult.From(ticked.Error!);
-                return ticked.Value.Result == TickResult.Outdated ? PageResult.Redirect(here, "hint.list_outdated") : PageResult.Redirect(here);
+                var row = here + "#e-" + id.ToString("N");
+                return ticked.Value.Result == TickResult.Outdated ? PageResult.Redirect(row, "hint.list_outdated") : PageResult.Redirect(row);
             }
             case "finish":
             {
@@ -64,11 +74,51 @@ public sealed class ListPage(ReadList read, AddToList add, Tick tick, Untick unt
         if (_view.Lists.Count > 1)
             page.Add(new Chips("list.choose", [.. _view.Lists.Select(l => new Chip(Address(l.Id), null, l.Id == _view.ListId, Text: l.Name))]));
         if (_canWrite)
-            page.Add(new Form(address,
-                new HiddenField("do", "add"),
-                new FormControl("text", "list.write_down", Form, ControlKind.Multiline, maxLength: 4000).LabelHidden("list.write_down.hint").Autofocus(),
-                new Button("list.add", ButtonKind.Primary) { IconName = Ic.Plus }) { Id = "add" });
+        {
+            var field = new FormControl("text", "list.write_down", Form, maxLength: 4000).LabelHidden("list.write_down.hint").Hints("off");
+            if (_added) field.Autofocus();
+            page.Add(new Form(address, new HiddenField("do", "add"), field, new Button("list.add", ButtonKind.Primary) { IconName = Ic.Plus, IconOnly = true }) { Id = "add", Layout = "line" });
+        }
         page.Add(new SwapPart("shop-list", new LiveRegion("list", "/liste/teil?list=" + _view.ListId.ToString("D"), "/api/live/list", new ShoppingRows(_view, _canWrite, address))));
+        if (!_canWrite) return;
+
+        List<IComponent> actions = [];
+        if (_view.Entries.Any(e => e.InCart))
+        {
+            page.Add(new Form(address, new HiddenField("do", "finish")) { Id = "finish", Layout = "" });
+            actions.Add(new Button("list.finish", ButtonKind.Primary) { FormId = "finish", IconName = Ic.Check });
+        }
+        actions.Add(new LinkButton("/liste/mehrere?list=" + _view.ListId.ToString("D"), "list.many", ButtonKind.Quiet) { IconName = Ic.List, InMenu = true, Dialog = true });
+        actions.Add(new LinkButton("/settings/lists", "lists.manage", ButtonKind.Quiet) { IconName = Ic.Sliders, InMenu = true });
+        page.Add(new ActionBar(null, null, [.. actions]));
+    }
+}
+
+/// <summary>Several things at once: a field of many lines, one thing each (the line on the page takes one, its Enter adds).</summary>
+[Page("/liste/mehrere", "list.write", MaxBody = 65536)]
+public sealed class ListManyPage(AddToList add) : Page
+{
+    private Guid? _list;
+
+    public override ValueTask Load(PageContext c)
+    {
+        _list = c.QueryGuid("list");
+        return ValueTask.CompletedTask;
+    }
+
+    public override async ValueTask<PageResult> Post(PageContext c, FormData form)
+    {
+        var added = await c.Run(add, new AddInput(ListPage.Items(form.Get("text")), c.QueryGuid("list")));
+        return added.Ok ? PageResult.Redirect(ListPage.AfterAdd(added.Value.ListId)) : PageResult.From(added.Error!);
+    }
+
+    public override void Define(PageBody page)
+    {
+        var close = _list is { } l ? ListPage.Address(l) : "/liste";
+        var action = _list is { } id ? "/liste/mehrere?list=" + id.ToString("D") : "/liste/mehrere";
+        page.Title("list.many").AddDialog(new FormDialog<string>("list.many", action, close, "", _ =>
+            [new FormControl("text", "list.write_down", Form, ControlKind.Multiline, maxLength: 4000).Hint("list.many.hint")])
+        { SubmitKey = "list.add", SubmitIcon = Ic.Plus });
     }
 }
 

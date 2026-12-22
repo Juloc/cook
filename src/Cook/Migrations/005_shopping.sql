@@ -50,6 +50,8 @@ create table shopping_entries (
   ticked_at   timestamptz,
   -- grows with every change (trigger below): a tick made on an older version does not undo a newer change
   version     bigint not null default 1,
+  -- the version at which the entry was last ticked or unticked (0: never): a tick or untick made on an older version than this is outdated, other changes do not matter
+  tick_version bigint not null default 0,
   -- set when "shopping done" cleared the entry from the cart, for its undo
   run_id      uuid,
   created_at  timestamptz not null default now(),
@@ -66,6 +68,9 @@ create function shopping_entry_changed() returns trigger language plpgsql as $$
 begin
   new.version := old.version + 1;
   new.updated_at := now();
+  if (old.ticked_at is null) <> (new.ticked_at is null) then
+    new.tick_version := new.version;
+  end if;
   return new;
 end $$;
 create trigger shopping_entries_version before update on shopping_entries for each row execute function shopping_entry_changed();

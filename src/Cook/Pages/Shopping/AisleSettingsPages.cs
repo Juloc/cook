@@ -24,7 +24,7 @@ public sealed class AisleSettingsPage(ReadAisles read, MoveAisle move) : Page
     public override void Define(PageBody page)
     {
         page.Title("aisles.title").Back("/settings").Layout("narrow stack");
-        page.Add(SettingsRows.Table(_rows, "/settings/aisles", "aisles.title"));
+        page.Add(SettingsRows.Rows(_rows, "/settings/aisles"));
         page.Add(new ActionBar(null, null, new LinkButton("/settings/aisles/new", "aisles.new", ButtonKind.Primary) { IconName = Ic.Plus, Dialog = true }));
     }
 }

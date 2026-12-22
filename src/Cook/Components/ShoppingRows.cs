@@ -3,7 +3,7 @@ using Base.Ui;
 namespace Cook.Shopping;
 
 /// <summary>
-/// The rows of one shopping list: one table with a folding group per aisle (rows without one under "other") and the group "in the cart" below, then "shopping done" while the cart holds something.
+/// The rows of one shopping list: one table with a folding group per aisle (rows without one under "other") and the group "in the cart" below.
 /// The page and its live part write exactly this, so a change from another person replaces only what differs.
 /// </summary>
 /// <param name="address">The address of the page with the list ("/liste?list=..."), where the ticks post.</param>
@@ -26,7 +26,8 @@ internal sealed class ShoppingRows(ListView view, bool canWrite, string address)
 
         var write = canWrite;
         var target = address;
-        new Table<EntryRow>(new TableGroups<EntryRow>(groups), [new("list.col.thing", (ref Html w, EntryRow e) => Row(ref w, e, write, target)) { Wrap = true }], "list.empty")
+        var inCart = cart.Count;
+        new Table<EntryRow>(new TableGroups<EntryRow>(groups), [new("list.col.thing", (ref Html w, EntryRow e) => Row(ref w, e, write, target, inCart)) { Wrap = true }], "list.empty")
         {
             LabelKey = "list.title",
             Explorer = true,
@@ -34,11 +35,9 @@ internal sealed class ShoppingRows(ListView view, bool canWrite, string address)
         }.Write(ref h);
 
         if (view.More) Notice.Info("list.more").Write(ref h);
-        if (write && cart.Count > 0)
-            new Form(address, new HiddenField("do", "finish"), new Button("list.finish", ButtonKind.Tonal) { IconName = Ic.Check }) { SwapParts = Swap }.Write(ref h);
     }
 
-    private static void Row(ref Html h, EntryRow e, bool canWrite, string address)
+    private static void Row(ref Html h, EntryRow e, bool canWrite, string address, int inCart)
     {
         var meta = new List<TickPart>(3);
         if (e.Amount.Length > 0) meta.Add(new(e.Amount, Kind: TickPartKind.Accent));
@@ -47,12 +46,14 @@ internal sealed class ShoppingRows(ListView view, bool canWrite, string address)
         else if (e.AddedBy is not null) meta.Add(new(e.AddedBy, Ic.User));
         if (canWrite)
         {
+            // the page's "shopping done" stands in the frame's bar, which a swap does not reach: the tick that fills an empty cart, and the untick that empties it, load the page
+            var turnsCart = e.InCart ? inCart == 1 : inCart == 0;
             new TickCell(e.Name, "/liste/eintrag/" + e.Id.ToString("D"), address, e.InCart ? "list.untick" : "list.tick")
             {
                 Done = e.InCart,
                 Fields = [("do", "tick"), ("id", e.Id.ToString("D")), ("version", e.Version.ToString(System.Globalization.CultureInfo.InvariantCulture))],
                 Meta = [.. meta],
-                SwapParts = Swap,
+                SwapParts = turnsCart ? null : Swap,
                 AnchorId = "e-" + e.Id.ToString("N"),
             }.Write(ref h);
             return;

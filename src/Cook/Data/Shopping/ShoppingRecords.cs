@@ -30,7 +30,7 @@ public sealed record RecipeItemsInput(Guid RecipeId, Guid? ListId, IReadOnlyList
 /// <param name="Version">The row version the tick was made on (as read).</param>
 public sealed record TickInput(Guid Id, long Version);
 
-/// <param name="Result">done, already (it was so before) or outdated (somebody changed the entry since).</param>
+/// <param name="Result">done, already (it was so before) or outdated (ticked or unticked since that version, or gone).</param>
 /// <param name="Version">The version of the row now.</param>
 public sealed record TickResult(string Result, long Version)
 {

@@ -8,6 +8,7 @@
 /settings/appearance
 /liste
 /liste?list={{select id from shopping_lists order by position desc limit 1}}
+/liste/mehrere
 /liste/eintrag/{{select id from shopping_entries order by id limit 1}}
 /rezepte/{{select id from recipes order by name, id limit 1}}/liste
 /settings/aisles
