@@ -1,13 +1,17 @@
-# Kochbuch
+# Household
 
-Kochbuch is a small self-hosted list of things to remember, for you and the people you invite: on your phone or in any browser.
+Household keeps your recipes where everybody at home can find them again: on the phone in the kitchen or in any browser, on your own server. In the app it is called **Haushalt**, and the app speaks German and English.
 
-## What it does
+## What it does today
 
-- **Write it down in seconds.** A thing to remember has a title and a note; the list shows the newest first.
-- **Find it again.** Open any entry for its details, change it or delete it.
-- **Share the app safely.** You invite people by a link; everyone signs in with a password and an authenticator app.
-- **Use it like an app.** Install it on the home screen of your phone; it follows your light or dark setting and speaks German and English.
+- **Type a recipe once.** One ingredient per line ("200 g rice", "1 onion"), one step per line. Amount, unit and food are read from the line, and what you typed is kept.
+- **Find it again.** Search by name or by ingredient, or show only your favourites.
+- **Cook from it.** Ingredients beside the steps on a computer, one below the other on a phone.
+- **Share or keep to yourself.** A recipe is for the whole household, or private: then only you see it.
+- **Change your mind.** Edit a recipe, or delete it and take it back: deleted recipes stay 30 days in the bin.
+- **Invite your household.** People join by a link and sign in with a password and an authenticator app.
+
+A shopping list, the stock at home and a week plan are not there yet.
 
 ## Install
 
@@ -34,6 +38,6 @@ For anything but this machine, put a reverse proxy with HTTPS in front and set i
 
 ## More
 
-- Working on Kochbuch: [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md)
+- Working on Household: [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md)
 - What changed in each version: [CHANGELOG.md](CHANGELOG.md)
 - The rules of the app family: [base/RULES.md](base/RULES.md)

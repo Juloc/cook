@@ -1,5 +1,7 @@
 # cook: plan (2026-12-11)
 
+> **2026-12-22:** the cookbook and the stock app become one app, **Haushalt**: recipes, week plan, one shopping list and the stock of everything stored at home (food and more). Where this file says pantry owns list and stock, they are now parts of this app, built in later steps; the recipe details below stay valid.
+
 Status: **plan and mockup only.** Nothing is built and there is no repository. Building starts only after the owner's yes. The open questions of `SCOPE-QUESTIONS.md` are answered here as far as the owner decided them (section "The owner's decisions").
 
 ## What the app is for
