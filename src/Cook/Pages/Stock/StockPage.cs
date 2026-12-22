@@ -19,9 +19,9 @@ public sealed class StockPage(ReadStock read) : Page
     [
         new("stock.col.thing", static (ref Html h, StockItem i) => h.Text(i.Name)) { Link = static (ref Html h, StockItem i) => h.SetUrl(Attr.Href, "/vorrat/", i.Id), SortKey = "name", KeepWide = true },
         new("stock.col.amount", static (ref Html h, StockItem i) => h.Text(i.AmountText)) { Width = ColumnWidth.Narrow },
-        new("stock.col.min", static (ref Html h, StockItem i) => StockTags.AtLeast(ref h, i)) { Width = ColumnWidth.Narrow, Priority = ColumnPriority.Low, PhoneOrder = 9 },
+        new("stock.col.min", static (ref Html h, StockItem i) => StockTags.AtLeast(ref h, i)) { Width = ColumnWidth.Narrow, Priority = ColumnPriority.Low, PhoneHide = true },
         new("stock.place", static (ref Html h, StockItem i) => h.Text(StockTags.Places(i))) { Priority = ColumnPriority.Medium },
-        new("stock.col.due", static (ref Html h, StockItem i) => { if (i.BestBefore is { } d) h.ShortDate(d); }) { SortKey = "due", Width = ColumnWidth.Narrow },
+        new("stock.col.due", static (ref Html h, StockItem i) => { if (i.BestBefore is { } d) h.ShortDate(d); }) { SortKey = "due", Width = ColumnWidth.Narrow, PhoneHide = true },
         new("stock.col.state", static (ref Html h, StockItem i) => StockTags.Write(ref h, i)) { SortKey = "state", State = true },
     ];
 
