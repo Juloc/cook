@@ -14,7 +14,8 @@ public class WeekTests
     private static Task<Result<TOut>> Run<TIn, TOut, TService>(AppKit kit, (Guid Id, string Token) person, TIn input) where TService : Service<TIn, TOut> =>
         ShoppingListTests.RunAs<TIn, TOut, TService>(kit, person, input);
 
-    private static readonly DateOnly Monday = new(2026, 12, 21);
+    // far ahead: days that are over are not bought for
+    private static readonly DateOnly Monday = new(2099, 12, 21);
 
     private static async Task<Guid> Recipe(AppKit kit, (Guid, string) person, string name, string ingredients, bool isPrivate = false, int servings = 2) =>
         (await Run<RecipeForm, Guid, CreateRecipe>(kit, person, new RecipeForm(name, "", servings.ToString(System.Globalization.CultureInfo.InvariantCulture), "", "", "", ingredients, "", "", false, isPrivate))).Value;
@@ -61,7 +62,7 @@ public class WeekTests
         Assert.Equal("Secret Stew", (await List(kit, a)).Single().Recipe);
         Assert.Null((await List(kit, b)).Single().Recipe);
 
-        foreach (var page in new[] { "/woche?tag=2026-12-21", "/woche/essen/" + meal, "/woche/fehlt?tag=2026-12-21", "/liste" })
+        foreach (var page in new[] { "/woche?tag=2099-12-21", "/woche/essen/" + meal, "/woche/fehlt?tag=2099-12-21", "/liste" })
         {
             var response = await kit.Client.SendAsync(kit.Get(page, b.Token));
             Assert.Equal(HttpStatusCode.OK, response.StatusCode);
@@ -120,6 +121,17 @@ public class WeekTests
         var rice = needs.Single(n => n.Food == "Rice");
         Assert.Equal((50m, 450m), (rice.Amount, rice.AtHome));
         Assert.DoesNotContain(needs, n => n.Food == "Salt");
+    }
+
+    [Fact]
+    public async Task Days_that_are_over_are_not_bought_for()
+    {
+        await using var kit = await AppKit.StartAsync();
+        var a = await kit.AddPersonAsync("Person A", "member");
+        var past = new DateOnly(2024, 1, 1);
+        await Plan(kit, a, past, await Recipe(kit, a, "One", "200 g Rice"));
+        Assert.Single((await Week(kit, a, past)).Meals);
+        Assert.Empty(await Needs(kit, a, past));
     }
 
     [Fact]

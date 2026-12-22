@@ -7,7 +7,7 @@ Versions follow SemVer. The version stands in `Directory.Build.props`.
 Version 0.1.0-dev.1.
 
 - Week: a page "Woche" with lunch and dinner for each day (breakfast and other when used), a free line or a recipe, one cooking for several days, move and take off with Undo, "Into the week" from a recipe.
-- "Missing onto the list": the ingredients of the shown week, summed, less what the stock has, ticked in one dialog; doing it again adds nothing.
+- "Missing onto the list": the ingredients of the shown week from today on, summed, less what the stock has, ticked in one dialog; doing it again adds nothing.
 - AI tools for the week: read the week, what is missing, plan, move and take off a meal.
 - Installable: the release publishes an image, a stack file and a store description; the app has its own icon.
 - Stock table on a phone: a row shows quantity, place and state; minimum and date on a wide screen.

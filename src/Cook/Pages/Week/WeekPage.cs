@@ -22,7 +22,7 @@ internal static class WeekWords
 }
 
 /// <summary>
-/// The week: one card for each day, side by side on a computer and one below the other on a phone (today gets the focus, so the phone shows it). Each card has lunch and dinner, breakfast and
+/// The week: one card for each day, side by side on a computer and one below the other on a phone. Each card has lunch and dinner, breakfast and
 /// "other" only when used; an empty lunch or dinner is a quiet plus. A cooking that covers several days is named once with how far it reaches, the later days say which of its days they are.
 /// </summary>
 [Page("/woche", "week.read")]
@@ -68,8 +68,6 @@ public sealed class WeekPage(ReadWeek read, ReadShoppingNeeds needs) : Page
     {
         var today = day == _week.Today;
         var head = new El(Tag.H2, new DayName(day, today));
-        // the focus on load brings today into view on a phone, without a script
-        if (today) head.Set(Attr.Tabindex, "-1").Flag(Attr.Autofocus);
         List<IComponent> parts = [head];
         foreach (var meal in Slots.All)
         {
@@ -121,6 +119,8 @@ public sealed class WeekPage(ReadWeek read, ReadShoppingNeeds needs) : Page
     /// <summary>The week before, the shown week with its days, the week after, and the way back to this week.</summary>
     private sealed class Stepper(WeekView week) : IComponent
     {
+        private static string N(int n) => n.ToString(CultureInfo.InvariantCulture);
+
         public void Write(ref Html h)
         {
             var monday = week.Monday;
@@ -136,11 +136,8 @@ public sealed class WeekPage(ReadWeek read, ReadShoppingNeeds needs) : Page
         {
             public void Write(ref Html h)
             {
-                h.T("week.label", ("n", week.Week.ToString(CultureInfo.InvariantCulture)));
-                h.Text(" · ");
-                h.ShortDate(week.Monday);
-                h.Text(" – ");
-                h.ShortDate(week.Monday.AddDays(6));
+                var (first, last) = (week.Monday, week.Monday.AddDays(6));
+                h.T("week.label", ("n", N(week.Week)), ("d1", N(first.Day)), ("m1", N(first.Month)), ("d2", N(last.Day)), ("m2", N(last.Month)));
             }
         }
     }
@@ -193,10 +190,13 @@ public sealed class WeekNeedsPage(ReadShoppingNeeds needs, ListLists lists, PutW
         }) { SubmitKey = "list.add", SubmitIcon = Ic.Plus });
     }
 
+    private const int MaxDishes = 2;        // more are counted ("+3"), so a row stays short on a phone
+
     private static string Label(Need n)
     {
         var amount = ListLines.AmountText(n.Amount, n.Unit);
         var what = amount.Length == 0 ? n.Food : amount + " " + n.Food;
-        return what + " · " + string.Join(", ", n.Dishes.Select(d => d.Recipe));
+        var dishes = string.Join(", ", n.Dishes.Take(MaxDishes).Select(d => d.Recipe));
+        return what + " · " + (n.Dishes.Count > MaxDishes ? dishes + " +" + (n.Dishes.Count - MaxDishes).ToString(CultureInfo.InvariantCulture) : dishes);
     }
 }

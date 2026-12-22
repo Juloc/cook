@@ -9,18 +9,19 @@ namespace Cook.Week;
 /// <summary>
 /// What is missing for the cookings of a week: the ingredients of the recipes the caller may see, scaled to the planned servings and summed by thing and unit, less what the stock has of the same unit
 /// and less what already stands on a list for that dish. A cooking is counted in the week it is cooked in (its first day), so one that reaches into the next week is not bought twice.
+/// Days that are over are not counted: what was cooked on Monday is not bought on Thursday.
 /// </summary>
 internal static class NeedsRead
 {
     private sealed record Line(Guid Recipe, string Name, decimal? Amount, string Unit, string Food);
 
-    // the planned cookings of the week, each ingredient scaled to the planned servings; $1 Monday, $2 the caller
+    // the planned cookings of the week, each ingredient scaled to the planned servings; $1 Monday, $2 the caller, $3 today
     private const string WeekLines = """
         select r.id, r.name, i.amount * m.servings / greatest(r.servings, 1), i.unit, i.food
         from meals m
         join recipes r on r.id = m.recipe_id and r.deleted_at is null and (r.owner is null or r.owner = $2)
         join recipe_ingredients i on i.recipe_id = r.id
-        where m.deleted_at is null and m.day between $1::date and $1::date + 6
+        where m.deleted_at is null and m.day between greatest($1::date, $3::date) and $1::date + 6
         order by m.day, r.name, r.id, i.position limit 2000
         """;
 
@@ -31,10 +32,10 @@ internal static class NeedsRead
         order by i.position limit 200
         """;
 
-    public static async ValueTask<List<Need>> ReadAsync(ISqlRead sql, Guid person, DateOnly monday, Guid? only, CancellationToken ct)
+    public static async ValueTask<List<Need>> ReadAsync(ISqlRead sql, Guid person, DateOnly monday, DateOnly today, Guid? only, CancellationToken ct)
     {
         var lines = await sql.QueryAsync(only is null ? WeekLines : OneLines,
-            r => new Line(r.GetGuid(0), r.GetString(1), r.IsDBNull(2) ? null : r.GetDecimal(2), r.GetString(3), Cut(r.GetString(4))), ct, only is { } one ? one : (object)monday, person);
+            r => new Line(r.GetGuid(0), r.GetString(1), r.IsDBNull(2) ? null : r.GetDecimal(2), r.GetString(3), Cut(r.GetString(4))), ct, only is { } one ? [one, person] : [monday, person, today]);
         if (lines.Count == 0) return [];
         var foods = lines.Select(l => l.Food.ToLowerInvariant()).Distinct().ToArray();
 
@@ -100,15 +101,15 @@ public sealed class ReadShoppingNeeds(Zones zones, TimeProvider clock) : Service
 
     protected override async ValueTask<Result<NeedsView>> Run(Call<NeedsInput> c)
     {
-        var day = c.In.Day is { } asked && Weeks.Valid(asked) ? asked : Today.Of(c.Caller, zones, clock);
-        var monday = Weeks.Monday(day);
-        return new NeedsView(monday, await NeedsRead.ReadAsync(c.Sql, c.UserId, monday, c.In.RecipeId, c.Ct));
+        var today = Today.Of(c.Caller, zones, clock);
+        var monday = Weeks.Monday(c.In.Day is { } asked && Weeks.Valid(asked) ? asked : today);
+        return new NeedsView(monday, await NeedsRead.ReadAsync(c.Sql, c.UserId, monday, today, c.In.RecipeId, c.Ct));
     }
 }
 
 /// <summary>Puts the chosen needs of a week on a list, each dish's part with that dish as its source. What a dish has there already is not needed any more, so doing it again adds nothing.</summary>
 [NoTool("add_to_list takes the things with the recipe's id; read_shopping_needs says what is missing")]
-public sealed class PutWeekOnList : Service<PutNeedsInput, AddResult>
+public sealed class PutWeekOnList(Zones zones, TimeProvider clock) : Service<PutNeedsInput, AddResult>
 {
     public override ServiceInfo Info => new(Op.Write, "list.write");
 
@@ -120,7 +121,7 @@ public sealed class PutWeekOnList : Service<PutNeedsInput, AddResult>
         if (await ListWrites.ListAsync(c.Tx, c.In.ListId, c.Ct) is not { } list) return Error.NotFound();
         // two presses at once wait for each other, so the second sees what the first put there
         await c.Tx.ExecAsync("select pg_advisory_xact_lock(hashtext('cook.week.list'))", c.Ct);
-        var needs = await NeedsRead.ReadAsync(c.Tx, c.UserId, Weeks.Monday(c.In.Day), null, c.Ct);
+        var needs = await NeedsRead.ReadAsync(c.Tx, c.UserId, Weeks.Monday(c.In.Day), Today.Of(c.Caller, zones, clock), null, c.Ct);
         var chosen = c.In.Keys.ToHashSet(StringComparer.Ordinal);
         var added = 0;
         var byDish = needs.Where(n => chosen.Contains(n.Key))
