@@ -4,8 +4,8 @@ using Base.Ui;
 namespace Cook.Recipes;
 
 /// <summary>
-/// One recipe: its head (name, description, time, servings, stars), the ingredients beside the numbered steps (below each other on a phone), and for a person who may write "Edit" and "Delete" in the frame's bar.
-/// The head card holds the one heading, so the page draws none of its own. Another person's private recipe is 404.
+/// One recipe: its title, the description and facts, the ingredients beside the numbered steps (below each other on a phone), and for a person who may write "Edit" and "Delete" in the frame's bar.
+/// Another person's private recipe is 404.
 /// </summary>
 [Page("/rezepte/{id:guid}", "recipes.read")]
 public sealed class RecipePage(ReadRecipe read) : Page
@@ -29,18 +29,26 @@ public sealed class RecipePage(ReadRecipe read) : Page
         return string.Join(' ', new[] { text, i.Unit }.Where(s => s.Length > 0));
     }
 
-    private sealed class Facts(RecipeDetail r) : IComponent
+    /// <summary>The words of a badge with its icon in front.</summary>
+    private sealed class Timed(int minutes) : IComponent
     {
         public void Write(ref Html h)
         {
-            h.Open(Tag.P); h.Class("cluster"u8);
-            if (r.TotalMin > 0) { h.Open(Tag.Span); Icon.Write(ref h, Ic.Clock); h.Text(" "); new Say("recipes.minutes", ("n", N(r.TotalMin))).Write(ref h); h.Close(Tag.Span); }
-            h.Open(Tag.Span); new Say("recipes.servings_n", ("n", N(r.Servings))).Write(ref h); h.Close(Tag.Span);
-            Stars.Write(ref h, r.Rating);
-            if (r.Favourite) Stars.Heart(ref h);
-            if (r.Private) { h.Open(Tag.Span); h.T("recipes.private"); h.Close(Tag.Span); }
-            h.Close(Tag.P);
+            Icon.Write(ref h, Ic.Clock);
+            new Say("recipes.minutes", ("n", N(minutes))).Write(ref h);
         }
+    }
+
+    /// <summary>The facts in one line of badges: time, servings, rating, favourite, private; only what there is.</summary>
+    private static IComponent Facts(RecipeDetail r)
+    {
+        List<IComponent> badges = [];
+        if (r.TotalMin > 0) badges.Add(Badge.Of(new Timed(r.TotalMin)));
+        badges.Add(Badge.Of(new Say("recipes.servings_n", ("n", N(r.Servings)))));
+        if (r.Rating > 0) badges.Add(Rating.Badge(r.Rating));
+        if (r.Favourite) badges.Add(new Badge("recipes.favourite", BadgeKind.Neutral) { IconName = "heart" });
+        if (r.Private) badges.Add(new Badge("recipes.private", BadgeKind.Neutral) { IconName = Ic.Lock });
+        return new El(Tag.Div, [.. badges]).Class("cluster");
     }
 
     /// <summary>One row per ingredient: the amount in bold before the food, a note under it.</summary>
@@ -57,15 +65,15 @@ public sealed class RecipePage(ReadRecipe read) : Page
     public override void Define(PageBody page)
     {
         var id = _r.Id;
-        page.TitleOf(_r.Name).Back("/").WithoutHead();
+        page.TitleOf(_r.Name).Back("/");
 
-        List<IComponent> head = [new El(Tag.H1, new Text(_r.Name))];
+        List<IComponent> head = [];
         if (_r.Description.Length > 0) head.Add(new El(Tag.P, new Text(_r.Description)));
-        head.Add(new Facts(_r));
+        head.Add(Facts(_r));
         page.Add(new Card(null, [.. head]));
 
         var ingredients = _r.Ingredients.Count == 0 ? null
-            : new Card("recipes.ingredients", new RowList(_r.Ingredients.Select(i => (IComponent)new ListRow(null, new Line(i), i.Note.Length > 0 ? new Text(i.Note) : null)).ToArray()));
+            : new Card("recipes.ingredients", new RowList(_r.Ingredients.Select(i => (IComponent)new ListRow(null, new Line(i), i.Note.Length > 0 ? new Text(i.Note) : null)).ToArray()) { Variant = ListVariant.Dense });
         var steps = _r.Steps.Count == 0 ? null
             : new Card("recipes.steps", new TextSteps(_r.Steps.Select(s => (IComponent)new Text(s)).ToArray()));
         if (ingredients is not null && steps is not null) page.Add(new PanelRow((1, ingredients), (2, steps)));

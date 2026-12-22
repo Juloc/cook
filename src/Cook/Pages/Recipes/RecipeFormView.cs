@@ -23,7 +23,7 @@ internal static class RecipeFormView
             new FormControl("ingredients", "recipes.ingredients", state, ControlKind.Multiline, start: ingredients).Hint("recipes.ingredients_hint"),
             new FormControl("steps", "recipes.steps", state, ControlKind.Multiline, start: steps).Hint("recipes.steps_hint"),
             new FormControl("sourceUrl", "recipes.source", state, maxLength: 500, start: r?.SourceUrl ?? ""),
-            new FormControl("rating", "recipes.rating", state, ControlKind.Number, start: N(r?.Rating ?? 0)).Hint("recipes.rating_hint"),
+            new FormSegmented("rating", "recipes.rating", state, [.. Enumerable.Range(0, 6).Select(i => new Choice(N(i), "", Text: N(i)))], N(r?.Rating ?? 0)),
             new FormCheck("favourite", "recipes.favourite", state, r?.Favourite ?? false),
             r is null ? new FormCheck("private", "recipes.private_only", state, false) : new El(Tag.Span)) { Id = id };
         return new DialogCard(titleKey, closeHref, [form], [],
