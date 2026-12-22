@@ -1,0 +1,18 @@
+{
+  "label": "Haushalt",
+  "summary": {
+    "de": "Einkaufsliste, Wochenplan, Vorrat und Rezepte für zu Hause",
+    "en": "Shopping list, week plan, stock and recipes for the home"
+  },
+  "symbol": "fork",
+  "image": "ghcr.io/juloc/cook",
+  "compose": "services:\n  cook:\n    image: {{image}}\n    pull_policy: missing\n    restart: unless-stopped\n    environment:\n      BASE_DB: ${DB_CONNECTION}\n      BASE_PROXY_TRUSTED: caddy\n    volumes:\n      - data:/data\n    networks:\n      - default\n      - proxy\n      - db-apps\nvolumes:\n  data:\nnetworks:\n  proxy:\n    external: true\n  db-apps:\n    external: true\n",
+  "service": "cook",
+  "port": 8080,
+  "database": true,
+  "reach": "home",
+  "protected": false,
+  "exceptions": [],
+  "data_volume": "data",
+  "data_user": 1654
+}

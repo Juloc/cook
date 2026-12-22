@@ -25,6 +25,8 @@ jobs:
       - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
           global-json-file: global.json
+      - name: The stack file is minimal and pins this version
+        run: scripts/check-stack.sh
       # The same check a builder runs locally (TEST-03); it starts its own throwaway PostgreSQL with Docker.
       - name: The quick check (build, rules, tests, page budgets)
         run: base/tools/check.sh --quick
