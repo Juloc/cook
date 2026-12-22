@@ -1,11 +1,14 @@
 # Household
 
-Household keeps your shopping list and your recipes where everybody at home can reach them: on the phone in the kitchen or in any browser, on your own server. In the app it is called **Haushalt**, and the app speaks German and English.
+Household keeps your shopping list, your stock and your recipes where everybody at home can reach them: on the phone in the kitchen or in any browser, on your own server. In the app it is called **Haushalt**, and the app speaks German and English.
 
 ## What it does today
 
 - **One shopping list for the home.** Write "3 milk" or "200 g feta" (or paste several lines via "Several at once") and everybody sees it at once. The rows are grouped by aisle; a tick moves a thing into the cart, "Shopping done" clears the cart, and both can be taken back. You can keep several lists and set the names and order of the aisles.
 - **From a recipe to the list.** Tick the ingredients you are missing and put them on the list. A private recipe's name is shown to nobody else.
+- **Know what is at home.** Food and everything else (soap, cleaning things, batteries), with quantity, place, best-before date and a least quantity. See it as a table or as cards by place, filter by place or by low, empty, running out and frozen, and take things out with two taps.
+- **What is short stands on top of the list.** A thing below its least quantity is offered there; one press puts it on the list with the missing quantity. Nothing is added by itself.
+- **From the cart to the cupboard.** "Shopping done" offers what you bought for the stock in one dialog; skipping it loses nothing. A recipe shows which ingredients are at home and which are missing.
 - **Type a recipe once.** One ingredient per line ("200 g rice", "1 onion"), one step per line. Amount, unit and food are read from the line, and what you typed is kept.
 - **Find it again.** Search by name or by ingredient, show only your favourites or what takes up to 30 or 60 minutes, and sort by name or time.
 - **Cook from it.** Ingredients beside the steps on a computer, one below the other on a phone.
@@ -13,7 +16,7 @@ Household keeps your shopping list and your recipes where everybody at home can 
 - **Change your mind.** Edit a recipe, or delete it and take it back: deleted recipes stay 30 days in the bin.
 - **Invite your household.** People join by a link and sign in with a password and an authenticator app.
 
-The stock at home, a week plan, a shop mode and use without a network are not there yet.
+A week plan, a shop mode, reminders of dates and use without a network are not there yet.
 
 ## Install
 

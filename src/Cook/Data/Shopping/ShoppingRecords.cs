@@ -41,7 +41,8 @@ public sealed record EntryDetail(Guid Id, long Version, Guid ListId, string Name
 
 public sealed record EntryChange(Guid Id, long Version, string Name, string Amount, string Note, Guid? AisleId, bool Edible);
 
-public sealed record FinishResult(int Cleared, Guid RunId);
+/// <param name="ToStock">How many of the cleared entries have not gone into the stock yet.</param>
+public sealed record FinishResult(int Cleared, Guid RunId, int ToStock);
 
 public sealed record NamedInput(Guid Id, string Name);
 

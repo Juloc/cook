@@ -29,16 +29,18 @@ public static class CookHost
         Places =
         [
             new("/liste", "nav.list", "list", "list.read"),
+            new("/vorrat", "nav.stock", "archive", "stock.read"),
             new("/", "nav.recipes", "book", "recipes.read"),
             new("/settings", "settings.title", "sliders", Permissions.Session, Foot: true),
             new("/settings/aisles", "aisles.title", "grid", "list.write", MenuOnly: true, SettingsGroup: "settings.group.household", SubKey: "settings.sub.aisles"),
             new("/settings/lists", "lists.title", "list", "list.write", MenuOnly: true, SettingsGroup: "settings.group.household", SubKey: "settings.sub.lists"),
+            new("/settings/places", "places.title", "home", "stock.write", MenuOnly: true, SettingsGroup: "settings.group.household", SubKey: "settings.sub.places"),
         ],
         Roles =
         [
             new(Roles.Admin, new Localized("Administrator", "Administration")),
-            new("member", new Localized("Member", "Mitglied"), ["recipes.read", "recipes.write", "list.read", "list.write"]),
-            new("viewer", new Localized("Viewer", "Leser"), ["recipes.read", "list.read"]),
+            new("member", new Localized("Member", "Mitglied"), ["recipes.read", "recipes.write", "list.read", "list.write", "stock.read", "stock.write"]),
+            new("viewer", new Localized("Viewer", "Leser"), ["recipes.read", "list.read", "stock.read"]),
         ],
     };
 
@@ -51,7 +53,7 @@ public static class CookHost
         var builder = WebApplication.CreateSlimBuilder(args);
         configure?.Invoke(builder);
         var definition = options is null ? Options : options(Options);
-        builder.Services.AddBinPurge("recipes", "shopping_entries", "shopping_lists");        // the housekeeping of the bin (decision 484): what went into it more than 30 days ago is removed
+        builder.Services.AddBinPurge("recipes", "shopping_entries", "shopping_lists", "stock_lots");        // the housekeeping of the bin (decision 484): what went into it more than 30 days ago is removed
         builder.Services.AddScoped<IHintNames, HintNames>();        // the name in the toast of a delete (decision 571), only if the person may read the thing
         builder.AddBase(definition);
         var app = builder.Build();
@@ -71,7 +73,7 @@ public static class CookHost
         var hub = app.Services.GetRequiredService<LiveHub>();
         app.Services.GetRequiredService<WriteNotifier>().Subscribe(done =>
         {
-            if (done.Service.Namespace is "Cook.Shopping" or "Cook.Recipes") hub.PublishRegion("list", "list");
+            if (done.Service.Namespace is "Cook.Shopping" or "Cook.Recipes" or "Cook.Stock") hub.PublishRegion("list", "list");
         });
     }
 
