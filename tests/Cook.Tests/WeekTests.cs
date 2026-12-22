@@ -124,6 +124,29 @@ public class WeekTests
     }
 
     [Fact]
+    public async Task Weight_and_volume_convert_in_the_needs_shown_in_the_first_dishs_unit()
+    {
+        await using var kit = await AppKit.StartAsync();
+        var a = await kit.AddPersonAsync("Person A", "member");
+        await Plan(kit, a, Monday, await Recipe(kit, a, "One", "500 g Flour\n1,5 l Milk\n200 g Sugar\n1 Pck Yeast\n300 g Rice"));
+        await Plan(kit, a, Monday.AddDays(1), await Recipe(kit, a, "Two", "1 kg Rice"));
+        await Run<PutInput, PutResult, PutInStock>(kit, a, new PutInput("1 kg", Name: "Flour"));
+        await Run<PutInput, PutResult, PutInStock>(kit, a, new PutInput("1000 ml", Name: "Milk"));
+        await Run<PutInput, PutResult, PutInStock>(kit, a, new PutInput("1 Pck", Name: "Sugar"));
+        await Run<PutInput, PutResult, PutInStock>(kit, a, new PutInput("500 g", Name: "Yeast"));
+
+        var needs = await Needs(kit, a, Monday);
+        Assert.Equal([("Milk", "l", 0.5m), ("Rice", "g", 1300m), ("Sugar", "g", 200m), ("Yeast", "Pck", 1m)], needs.Select(n => (n.Food, n.Unit, n.Amount)).ToArray());
+        Assert.Equal("rice|g", needs[1].Key);
+        Assert.Equal(1m, needs[0].AtHome);
+
+        await Put(kit, a, Monday, needs);
+        Assert.Equal(0, await Put(kit, a, Monday, needs));
+        Assert.Empty(await Needs(kit, a, Monday));
+        Assert.Equal(["0,5 l", "1 Pck", "1000 g", "200 g", "300 g"], (await List(kit, a)).Select(e => e.Amount).Order(StringComparer.Ordinal).ToArray());
+    }
+
+    [Fact]
     public async Task Days_that_are_over_are_not_bought_for()
     {
         await using var kit = await AppKit.StartAsync();

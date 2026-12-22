@@ -5,6 +5,8 @@ using Base.Service;
 using Cook.Recipes;
 using Cook.Shopping;
 using Cook.Stock;
+using Microsoft.Extensions.DependencyInjection;
+using Npgsql;
 
 namespace Cook.Tests;
 
@@ -98,6 +100,49 @@ public class StockTests
         await Minimum(kit, a, thing, "500 g");
         Assert.False((await Thing(kit, a, thing)).Low);
         Assert.Empty(await Low(kit, a));
+    }
+
+    [Fact]
+    public async Task The_unit_table_is_the_same_in_sql_and_in_code()
+    {
+        await using var kit = await AppKit.StartAsync();
+        string[] units = ["mg", "g", "kg", "ml", "cl", "dl", "l", "KG", "Ml", "L", "Pck", "EL", "tsp", "Rollen", ""];
+        await using var cmd = kit.App.Services.GetRequiredService<NpgsqlDataSource>().CreateCommand("select unit_base(u), unit_factor(u) from unnest($1::text[]) with ordinality as x(u, n) order by n");
+        cmd.Parameters.Add(new NpgsqlParameter { Value = units });
+        await using var reader = await cmd.ExecuteReaderAsync();
+        var sql = new List<(string, decimal)>();
+        while (await reader.ReadAsync()) sql.Add((reader.GetString(0), reader.GetDecimal(1)));
+        Assert.Equal(units.Select(u => (Quantity.Base(u), Quantity.Factor(u))).ToList(), sql);
+        Assert.Equal(("g", 1000m), (Quantity.Base("Kg"), Quantity.Factor("Kg")));
+        Assert.NotEqual(Quantity.Base("Pck"), Quantity.Base("g"));
+    }
+
+    [Fact]
+    public async Task A_kilo_at_home_is_not_low_covers_the_recipe_and_is_used_by_the_gram()
+    {
+        await using var kit = await AppKit.StartAsync();
+        var a = await kit.AddPersonAsync("Person A", "member");
+        var flour = await Put(kit, a, "Mehl", "1 kg");
+        await Minimum(kit, a, flour, "500 g");
+        var thing = await Thing(kit, a, flour);
+        Assert.Equal((1000m, false, "1 kg"), (thing.Have!.Value, thing.Low, thing.AmountText));
+        Assert.Empty(await Low(kit, a));
+
+        var recipe = (await Run<RecipeForm, Guid, CreateRecipe>(kit, a, new RecipeForm("Bread", "", "2", "", "", "", "500 g Mehl\n2 kg Mehl\n1 Pck Mehl", "", "", false, false))).Value;
+        var hints = (await Run<Guid, List<IngredientStock>, ReadRecipeStock>(kit, a, recipe)).Value.OrderBy(h => h.Position).Select(h => h.Have).ToArray();
+        Assert.Equal([true, false], hints);      // the packet is not comparable, so it is not named
+
+        var used = await Use(kit, a, flour, "200 g");
+        Assert.Equal((200m, 800m, false, "g"), (used.Taken, used.Left, used.Short, used.Unit));
+        Assert.Equal("0,8 kg", (await Thing(kit, a, flour)).AmountText);
+
+        // the missing quantity is said in the minimum's unit
+        await Minimum(kit, a, flour, "1000 g");
+        var low = (await Low(kit, a)).Single();
+        Assert.Equal((800m, 200m, "g"), (low.Have, low.Missing, low.Unit));
+        Assert.Equal(1, (await Run<AddLowInput, AddResult, AddLowToList>(kit, a, new(flour))).Value.Added);
+        Assert.Equal(0, (await Run<AddLowInput, AddResult, AddLowToList>(kit, a, new(flour))).Value.Added);
+        Assert.Equal("200 g", (await Run<ReadListInput, ListView, ReadList>(kit, a, new())).Value.Entries.Single().Amount);
     }
 
     [Fact]

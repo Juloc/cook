@@ -6,6 +6,7 @@ Versions follow SemVer. The version stands in `Directory.Build.props`.
 
 Version 0.1.0-dev.1.
 
+- Units: mg, g and kg convert into each other, and ml, cl, dl and l; 1 kg at home covers 500 g in a recipe, in the week, in "low in stock" and when using up.
 - Week: a page "Woche" with lunch and dinner for each day (breakfast and other when used), a free line or a recipe, one cooking for several days, move and take off with Undo, "Into the week" from a recipe.
 - "Missing onto the list": the ingredients of the shown week from today on, summed, less what the stock has, ticked in one dialog; doing it again adds nothing.
 - AI tools for the week: read the week, what is missing, plan, move and take off a meal.
