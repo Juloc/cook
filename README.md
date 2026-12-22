@@ -5,7 +5,7 @@ Household keeps your recipes where everybody at home can find them again: on the
 ## What it does today
 
 - **Type a recipe once.** One ingredient per line ("200 g rice", "1 onion"), one step per line. Amount, unit and food are read from the line, and what you typed is kept.
-- **Find it again.** Search by name or by ingredient, or show only your favourites.
+- **Find it again.** Search by name or by ingredient, show only your favourites or what takes up to 30 or 60 minutes, and sort by name or time.
 - **Cook from it.** Ingredients beside the steps on a computer, one below the other on a phone.
 - **Share or keep to yourself.** A recipe is for the whole household, or private: then only you see it.
 - **Change your mind.** Edit a recipe, or delete it and take it back: deleted recipes stay 30 days in the bin.
