@@ -32,7 +32,7 @@ public sealed class MealNewPage(ReadRecipeNames names, PlanMeal plan, Zones zone
     public override async ValueTask Load(PageContext c)
     {
         _recipe = c.QueryGuid("rezept");
-        _day = WeekWords.Day(c.Query("tag")) ?? Cook.Stock.Today.Of(c.Caller, zones, clock);
+        _day = WeekWords.Day(c.Query("tag")) ?? Cook.Stock.Today.Of(c.Caller!, zones, clock);
         if (c.Query("mahlzeit") is { } m && Slots.All.Contains(m)) _meal = m;
         var result = await c.Run(names, _recipe);
         if (!result.Ok) { c.Fail(result.Error!); return; }
