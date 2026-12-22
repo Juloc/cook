@@ -3,13 +3,6 @@ using Base.Service;
 
 namespace Cook.Recipes;
 
-/// <param name="After">The cursor of the previous page. Null, or a text that is no cursor, is the start.</param>
-/// <param name="Search">Part of a name or of an ingredient (the food or the line as typed), or null.</param>
-/// <param name="FavouritesOnly">Only the favourites.</param>
-public sealed record RecipesQuery(string? After = null, int Limit = PageRequest.DefaultLimit, string? Search = null, bool FavouritesOnly = false);
-
-public sealed record RecipeRow(Guid Id, string Name, int TotalMin, int Rating, bool Favourite, bool Private);
-
 /// <summary>
 /// One bounded page of the recipes the caller may see, by name and id (LIST-01): the household's (owner null) and the caller's own private ones, never another person's (DATA-01, DATA-03). The search looks in the name and in the ingredients.
 /// </summary>

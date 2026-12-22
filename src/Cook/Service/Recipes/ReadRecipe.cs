@@ -4,11 +4,6 @@ using Base.Service;
 
 namespace Cook.Recipes;
 
-public sealed record IngredientRow(decimal? Amount, string Unit, string Food, string Note, string Original);
-
-public sealed record RecipeDetail(Guid Id, string Name, string Description, int Servings, int PrepMin, int CookMin, int TotalMin, string SourceUrl, int Rating, bool Favourite, bool Private,
-    int TimesCooked, IReadOnlyList<IngredientRow> Ingredients, IReadOnlyList<string> Steps);
-
 /// <summary>One recipe with its ingredients and steps, in ONE statement. The household's, or the caller's own private one; another person's private recipe is "not found" (DATA-01, DATA-03).</summary>
 [NoTool("the tool door for recipes comes in a later slice")]
 public sealed class ReadRecipe : Service<Guid, RecipeDetail>
