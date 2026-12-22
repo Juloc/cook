@@ -25,17 +25,20 @@ public static class CookHost
         Icon = "fork",
         // black and white (the base mirrors a neutral accent: dark on light, light on dark); the same value as --accent-color in Assets/app.css
         AccentColor = "#1f1f1f",
-        // the menu: the list, and the settings at the foot (and in the person menu)
+        // the menu: the shopping list, the recipes, and the settings at the foot (and in the person menu)
         Places =
         [
+            new("/liste", "nav.list", "list", "list.read"),
             new("/", "nav.recipes", "book", "recipes.read"),
             new("/settings", "settings.title", "sliders", Permissions.Session, Foot: true),
+            new("/settings/aisles", "aisles.title", "grid", "list.write", MenuOnly: true, SettingsGroup: "settings.group.household", SubKey: "settings.sub.aisles"),
+            new("/settings/lists", "lists.title", "list", "list.write", MenuOnly: true, SettingsGroup: "settings.group.household", SubKey: "settings.sub.lists"),
         ],
         Roles =
         [
             new(Roles.Admin, new Localized("Administrator", "Administration")),
-            new("member", new Localized("Member", "Mitglied"), ["recipes.read", "recipes.write"]),
-            new("viewer", new Localized("Viewer", "Leser"), ["recipes.read"]),
+            new("member", new Localized("Member", "Mitglied"), ["recipes.read", "recipes.write", "list.read", "list.write"]),
+            new("viewer", new Localized("Viewer", "Leser"), ["recipes.read", "list.read"]),
         ],
     };
 
@@ -48,13 +51,28 @@ public static class CookHost
         var builder = WebApplication.CreateSlimBuilder(args);
         configure?.Invoke(builder);
         var definition = options is null ? Options : options(Options);
-        builder.Services.AddBinPurge("recipes");        // the housekeeping of the bin (decision 484): what went into it more than 30 days ago is removed
-        builder.Services.AddScoped<IHintNames, Recipes.RecipeHintNames>();        // the name in the toast of a delete (decision 571): the title, only if the person may read the entry
+        builder.Services.AddBinPurge("recipes", "shopping_entries", "shopping_lists");        // the housekeeping of the bin (decision 484): what went into it more than 30 days ago is removed
+        builder.Services.AddScoped<IHintNames, HintNames>();        // the name in the toast of a delete (decision 571), only if the person may read the thing
         builder.AddBase(definition);
         var app = builder.Build();
         app.UseBase();
         app.MapBase();
+        LiveList(app);
         return app;
+    }
+
+    /// <summary>
+    /// The live stream of the shopping list: after a committed write of the list, or of a recipe (its name stands on rows), every open list is told to ask its rows again. The event names the
+    /// region only, never data: each browser asks with its own session and gets what that person may see.
+    /// </summary>
+    private static void LiveList(WebApplication app)
+    {
+        app.MapLiveStream("/api/live/list", "list.read", _ => "list");
+        var hub = app.Services.GetRequiredService<LiveHub>();
+        app.Services.GetRequiredService<WriteNotifier>().Subscribe(done =>
+        {
+            if (done.Service.Namespace is "Cook.Shopping" or "Cook.Recipes") hub.PublishRegion("list", "list");
+        });
     }
 
     /// <summary>Brings the schema up to date, writes the setup code to the log while there is no account, then starts.</summary>

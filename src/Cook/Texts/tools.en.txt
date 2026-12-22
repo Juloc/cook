@@ -2,3 +2,29 @@
 # One line per tool, the key is the name of the tool (the class name in snake case); "tool.argument = text" describes one argument.
 # A tool without a line here stops the start, and so does a line for a tool or an argument that does not exist.
 
+read_list = Lists the entries of one shopping list: open things by aisle, then what is in the cart, each with its id and version, amount, note, who wrote it or the recipe it is for.
+read_list.listId = The list; leave it out for the first list.
+list_lists = Lists the household's shopping lists with their ids.
+add_to_list = Puts one or more things on a shopping list, each with amount and note; the same open thing is merged. This changes data.
+add_to_list.items = The things: a name ("3 milk" is read as amount and name), optionally an amount and a note.
+add_to_list.listId = The list; leave it out for the first list.
+add_to_list.recipeId = The recipe the things come from, when they do.
+remove_from_list = Takes entries off a shopping list.
+remove_from_list.ids = The ids of the entries, from read_list.
+tick = Ticks an entry as in the cart. Answers done, already or outdated (somebody changed it since).
+tick.id = The id of the entry, from read_list.
+tick.version = The version of the entry, from read_list.
+untick = Takes a tick back. Answers done, already or outdated.
+untick.id = The id of the entry, from read_list.
+untick.version = The version of the entry, from read_list.
+finish_run = Ends a shopping run: the ticked things are cleared from the list.
+finish_run.listId = The list; leave it out for the first list.
+withdraw_source = Takes the not yet ticked things of one recipe off the lists again.
+withdraw_source.recipeId = The id of the recipe.
+add_list = Makes a new shopping list and returns its id.
+add_list.name = The name of the list.
+rename_list = Renames a shopping list.
+rename_list.id = The id of the list.
+rename_list.name = The new name.
+delete_list = Deletes a shopping list with its entries. The last list cannot be deleted.
+delete_list.id = The id of the list.
