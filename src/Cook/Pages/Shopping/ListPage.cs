@@ -1,6 +1,7 @@
 using System.Globalization;
 using Base.Core;
 using Base.Ui;
+using Cook.Stock;
 
 namespace Cook.Shopping;
 
@@ -11,11 +12,12 @@ namespace Cook.Shopping;
 /// </summary>
 [Page("/liste", "list.read", MaxBody = 65536)]
 [Budget(Kb = 500)]        // a shopping list is read whole in the shop (at most 150 rows), and each row carries its own tick form
-public sealed class ListPage(ReadList read, AddToList add, Tick tick, Untick untick, FinishRun finish) : Page
+public sealed class ListPage(ReadList read, ReadLow low, AddLowToList addLow, AddToList add, Tick tick, Untick untick, FinishRun finish) : Page
 {
     private ListView _view = new([], Guid.Empty, [], false);
     private bool _canWrite;
     private bool _added;
+    private IReadOnlyList<LowItem> _low = [];
 
     /// <summary>The lines of a written or pasted text, one thing each.</summary>
     public static List<AddItem> Items(string text) =>
@@ -33,6 +35,10 @@ public sealed class ListPage(ReadList read, AddToList add, Tick tick, Untick unt
         var result = await c.Run(read, new ReadListInput(c.QueryGuid("list")));
         if (!result.Ok) { c.Fail(result.Error!); return; }
         _view = result.Value;
+        if (!c.Allows("stock.read")) return;
+        var short_ = await c.Run(low, new LowInput(NotOnList: true));
+        if (!short_.Ok) { c.Fail(short_.Error!); return; }
+        _low = short_.Value;
     }
 
     public override async ValueTask<PageResult> Post(PageContext c, FormData form)
@@ -45,6 +51,12 @@ public sealed class ListPage(ReadList read, AddToList add, Tick tick, Untick unt
             {
                 var added = await c.Run(add, new AddInput(Items(form.Get("text")), list));
                 return added.Ok ? PageResult.Redirect(AfterAdd(added.Value.ListId)) : PageResult.From(added.Error!);
+            }
+            case "low":
+            {
+                if (!Guid.TryParse(form.Get("id"), out var thing)) return PageResult.From(Error.Invalid("invalid", "Not a thing."));
+                var put = await c.Run(addLow, new AddLowInput(thing, list));
+                return put.Ok ? PageResult.Redirect(here) : PageResult.From(put.Error!);
             }
             case "tick":
             {
@@ -60,7 +72,9 @@ public sealed class ListPage(ReadList read, AddToList add, Tick tick, Untick unt
             {
                 var done = await c.Run(finish, new FinishInput(list));
                 if (!done.Ok) return done.Error!.Code == "cart.empty" ? PageResult.Redirect(here, "hint.list_cart_empty") : PageResult.From(done.Error!);
-                return PageResult.Redirect(here, "hint.list_finished", [("n", done.Value.Cleared)], new HintAction($"/liste/fertig/{done.Value.RunId:D}/zurueck", "common.undo", Post: true));
+                // what was bought is offered to the stock in one dialog; "skip" there leaves everything as it is
+                var next = done.Value.ToStock > 0 && c.Allows("stock.write") ? $"/liste/fertig/{done.Value.RunId:D}" : here;
+                return PageResult.Redirect(next, "hint.list_finished", [("n", done.Value.Cleared)], new HintAction($"/liste/fertig/{done.Value.RunId:D}/zurueck", "common.undo", Post: true));
             }
             default:
                 return PageResult.From(Error.Invalid("invalid", "This page takes no such form."));
@@ -79,7 +93,7 @@ public sealed class ListPage(ReadList read, AddToList add, Tick tick, Untick unt
             if (_added) field.Autofocus();
             page.Add(new Form(address, new HiddenField("do", "add"), field, new Button("list.add", ButtonKind.Primary) { IconName = Ic.Plus, IconOnly = true }) { Id = "add", Layout = "line" });
         }
-        page.Add(new SwapPart("shop-list", new LiveRegion("list", "/liste/teil?list=" + _view.ListId.ToString("D"), "/api/live/list", new ShoppingRows(_view, _canWrite, address))));
+        page.Add(new SwapPart("shop-list", new LiveRegion("list", "/liste/teil?list=" + _view.ListId.ToString("D"), "/api/live/list", new ListBody(_low, _view, _canWrite, address))));
         if (!_canWrite) return;
 
         List<IComponent> actions = [];
@@ -122,10 +136,11 @@ public sealed class ListManyPage(AddToList add) : Page
 
 /// <summary>The rows of one list alone, asked again by the live region when another person changed something.</summary>
 [Part("/liste/teil", "list.read")]
-public sealed class ListPart(ReadList read) : Part
+public sealed class ListPart(ReadList read, ReadLow low) : Part
 {
     private ListView _view = new([], Guid.Empty, [], false);
     private bool _canWrite;
+    private IReadOnlyList<LowItem> _low = [];
 
     public override async ValueTask Load(PageContext c)
     {
@@ -133,7 +148,11 @@ public sealed class ListPart(ReadList read) : Part
         var result = await c.Run(read, new ReadListInput(c.QueryGuid("list")));
         if (!result.Ok) { c.Fail(result.Error!); return; }
         _view = result.Value;
+        if (!c.Allows("stock.read")) return;
+        var short_ = await c.Run(low, new LowInput(NotOnList: true));
+        if (!short_.Ok) { c.Fail(short_.Error!); return; }
+        _low = short_.Value;
     }
 
-    public override IComponent Define() => new ShoppingRows(_view, _canWrite, ListPage.Address(_view.ListId));
+    public override IComponent Define() => new ListBody(_low, _view, _canWrite, ListPage.Address(_view.ListId));
 }

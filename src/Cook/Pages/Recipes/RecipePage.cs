@@ -1,5 +1,6 @@
 using System.Globalization;
 using Base.Ui;
+using Cook.Stock;
 
 namespace Cook.Recipes;
 
@@ -8,11 +9,12 @@ namespace Cook.Recipes;
 /// Another person's private recipe is 404.
 /// </summary>
 [Page("/rezepte/{id:guid}", "recipes.read")]
-public sealed class RecipePage(ReadRecipe read) : Page
+public sealed class RecipePage(ReadRecipe read, ReadRecipeStock stock) : Page
 {
     private RecipeDetail _r = new(Guid.Empty, "", "", 0, 0, 0, 0, "", 0, false, false, 0, [], []);
     private bool _canWrite;
     private bool _canList;
+    private Dictionary<int, bool> _stock = [];
 
     public override async ValueTask Load(PageContext c)
     {
@@ -21,6 +23,10 @@ public sealed class RecipePage(ReadRecipe read) : Page
         var result = await c.Run(read, c.RouteGuid("id") ?? Guid.Empty);
         if (!result.Ok) { c.Fail(result.Error!); return; }
         _r = result.Value;
+        if (!c.Allows("stock.read")) return;
+        var home = await c.Run(stock, _r.Id);
+        if (!home.Ok) { c.Fail(home.Error!); return; }
+        _stock = home.Value.ToDictionary(x => x.Position, x => x.Have);
     }
 
     private static string N(int n) => n.ToString(CultureInfo.InvariantCulture);
@@ -64,6 +70,11 @@ public sealed class RecipePage(ReadRecipe read) : Page
         }
     }
 
+    /// <summary>"At home" or "missing" where the stock knows the thing in a comparable unit, else nothing. A hint only.</summary>
+    private IComponent[] Home(int position) =>
+        !_stock.TryGetValue(position, out var have) ? []
+        : [new StateTag(have ? "ok" : "warn") { TextKey = have ? "stock.recipe.have" : "stock.recipe.missing" }];
+
     public override void Define(PageBody page)
     {
         var id = _r.Id;
@@ -75,7 +86,7 @@ public sealed class RecipePage(ReadRecipe read) : Page
         page.Add(new Card(null, [.. head]));
 
         var ingredients = _r.Ingredients.Count == 0 ? null
-            : new Card("recipes.ingredients", new RowList(_r.Ingredients.Select(i => (IComponent)new ListRow(null, new Line(i), i.Note.Length > 0 ? new Text(i.Note) : null)).ToArray()) { Variant = ListVariant.Dense });
+            : new Card("recipes.ingredients", new RowList(_r.Ingredients.Select((i, n) => (IComponent)new ListRow(null, new Line(i), i.Note.Length > 0 ? new Text(i.Note) : null, Home(n))).ToArray()) { Variant = ListVariant.Dense });
         var steps = _r.Steps.Count == 0 ? null
             : new Card("recipes.steps", new TextSteps(_r.Steps.Select(s => (IComponent)new Text(s)).ToArray()));
         if (ingredients is not null && steps is not null) page.Add(new PanelRow((1, ingredients), (2, steps)));

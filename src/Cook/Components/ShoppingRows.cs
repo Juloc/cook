@@ -64,3 +64,36 @@ internal sealed class ShoppingRows(ListView view, bool canWrite, string address)
         h.Open(Tag.P); h.Text(string.Join(" · ", meta.Select(m => m.Text))); h.Close(Tag.P);
     }
 }
+
+/// <summary>What the live region of the list holds, at load and when asked again: what is low in stock on top, then the rows.</summary>
+internal sealed class ListBody(IReadOnlyList<Cook.Stock.LowItem> low, ListView view, bool canWrite, string address) : IComponent
+{
+    public void Write(ref Html h)
+    {
+        new LowRows(low, canWrite, address).Write(ref h);
+        new ShoppingRows(view, canWrite, address).Write(ref h);
+    }
+}
+
+/// <summary>
+/// "Low in stock": what is below its minimum and on no list, with what is missing and a round plus that puts it on this list. Nothing is put there by itself; without anything low nothing is written.
+/// </summary>
+internal sealed class LowRows(IReadOnlyList<Cook.Stock.LowItem> low, bool canWrite, string address) : IComponent
+{
+    public void Write(ref Html h)
+    {
+        if (low.Count == 0) return;
+        new Card("stock.low.title", new RowList(low.Select(Row).ToArray())).Write(ref h);
+    }
+
+    private IComponent Row(Cook.Stock.LowItem item)
+    {
+        var sub = item.Have == 0
+            ? new Say("stock.low.empty", ("min", Cook.Stock.Quantity.Text(item.Minimum, item.Unit)))
+            : new Say("stock.low.some", ("have", Cook.Stock.Quantity.Text(item.Have, item.Unit)), ("min", Cook.Stock.Quantity.Text(item.Minimum, item.Unit)));
+        IComponent[] end = canWrite
+            ? [new PostButton(address, "stock.low.add") { IconName = Ic.Plus, IconOnly = true, Fields = [("do", "low"), ("id", item.ThingId.ToString("D"))] }]
+            : [];
+        return new ListRow(null, new Text(item.Name), sub, end);
+    }
+}
