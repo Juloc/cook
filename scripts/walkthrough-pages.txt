@@ -31,3 +31,9 @@
 /settings/places
 /settings/places/new
 /settings/places/{{select id from places order by position limit 1}}
+/woche
+/woche?tag={{select to_char(current_date + 7, 'YYYY-MM-DD')}}
+/woche/neu
+/woche/neu?rezept={{select id from recipes order by name, id limit 1}}
+/woche/essen/00000000-0000-7000-8000-000000000901
+/woche/fehlt

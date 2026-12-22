@@ -58,3 +58,9 @@ select ('00000000-0000-7000-8000-0000000008' || lpad(t.n::text, 2, '0'))::uuid, 
        t.amount, '00000000-0000-7000-8000-000000000501', now(), now(), u.id, u.id
 from (values (1, 'Milk', '2 l'), (2, 'Soap', ''), (3, 'Washing powder for the delicate things that shrink when they are looked at', '1 Pck')) as t(n, name, amount),
      (select id from users order by created_at limit 1) as u;
+-- the week: one cooking over several days, a free line, breakfast once, another person's private dish is not part of the walk (one account)
+insert into meals (cooking_id, day, days, slot, recipe_id, line, servings)
+select ('00000000-0000-7000-8000-0000000009' || lpad(m.n::text, 2, '0'))::uuid, date_trunc('week', current_date)::date + m.day, m.days, m.slot,
+       case when m.recipe > 0 then ('00000000-0000-7000-8000-0000000000' || lpad(m.recipe::text, 2, '0'))::uuid end, m.line, m.servings
+from (values (1, 0, 5, 'lunch', 1, '', 5), (2, 0, 1, 'dinner', 0, 'Bread and salad', 2), (3, 1, 1, 'dinner', 3, '', 4), (4, 5, 2, 'dinner', 2, '', 4),
+             (5, 6, 1, 'breakfast', 4, '', 2), (6, 3, 1, 'dinner', 5, '', 2), (7, 5, 1, 'lunch', 0, 'Leftovers', 2)) as m(n, day, days, slot, recipe, line, servings);

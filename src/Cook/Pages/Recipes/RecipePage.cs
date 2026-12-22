@@ -14,12 +14,14 @@ public sealed class RecipePage(ReadRecipe read, ReadRecipeStock stock) : Page
     private RecipeDetail _r = new(Guid.Empty, "", "", 0, 0, 0, 0, "", 0, false, false, 0, [], []);
     private bool _canWrite;
     private bool _canList;
+    private bool _canPlan;
     private Dictionary<int, bool> _stock = [];
 
     public override async ValueTask Load(PageContext c)
     {
         _canWrite = c.Allows("recipes.write");
         _canList = c.Allows("list.write");
+        _canPlan = c.Allows("week.write");
         var result = await c.Run(read, c.RouteGuid("id") ?? Guid.Empty);
         if (!result.Ok) { c.Fail(result.Error!); return; }
         _r = result.Value;
@@ -95,6 +97,7 @@ public sealed class RecipePage(ReadRecipe read, ReadRecipeStock stock) : Page
         List<IComponent> actions = [];
         if (_canList && _r.Ingredients.Count > 0)
             actions.Add(new LinkButton($"/rezepte/{id}/liste", "list.from_recipe", _canWrite ? ButtonKind.Tonal : ButtonKind.Primary) { IconName = Ic.List, Dialog = true });
+        if (_canPlan) actions.Add(new LinkButton($"/woche/neu?rezept={id:D}", "week.add_recipe", _canWrite || _canList ? ButtonKind.Tonal : ButtonKind.Primary) { IconName = Ic.Calendar, Dialog = true });
         if (_canWrite)
         {
             actions.Add(new LinkButton($"/rezepte/{id}/edit", "common.edit", ButtonKind.Primary) { IconName = Ic.Edit, Dialog = true });

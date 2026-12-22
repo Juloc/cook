@@ -23,12 +23,15 @@ public static class CookHost
         Migrations = [Migrations],
         Description = new Localized("Household: the recipes of the home, typed in once and found again.", "Haushalt: die Rezepte zu Hause, einmal eingetippt und schnell wiedergefunden."),
         Icon = "fork",
+        // the drawn icon set of the app family (Directory.Build.props embeds it: BaseAppIcon)
+        AppIcon = "cookbook",
         // black and white (the base mirrors a neutral accent: dark on light, light on dark); the same value as --accent-color in Assets/app.css
         AccentColor = "#1f1f1f",
         // the menu: the shopping list, the recipes, and the settings at the foot (and in the person menu)
         Places =
         [
             new("/liste", "nav.list", "list", "list.read"),
+            new("/woche", "nav.week", "calendar", "week.read"),
             new("/vorrat", "nav.stock", "archive", "stock.read"),
             new("/", "nav.recipes", "book", "recipes.read"),
             new("/settings", "settings.title", "sliders", Permissions.Session, Foot: true),
@@ -39,8 +42,8 @@ public static class CookHost
         Roles =
         [
             new(Roles.Admin, new Localized("Administrator", "Administration")),
-            new("member", new Localized("Member", "Mitglied"), ["recipes.read", "recipes.write", "list.read", "list.write", "stock.read", "stock.write"]),
-            new("viewer", new Localized("Viewer", "Leser"), ["recipes.read", "list.read", "stock.read"]),
+            new("member", new Localized("Member", "Mitglied"), ["recipes.read", "recipes.write", "list.read", "list.write", "stock.read", "stock.write", "week.read", "week.write"]),
+            new("viewer", new Localized("Viewer", "Leser"), ["recipes.read", "list.read", "stock.read", "week.read"]),
         ],
     };
 
@@ -53,7 +56,7 @@ public static class CookHost
         var builder = WebApplication.CreateSlimBuilder(args);
         configure?.Invoke(builder);
         var definition = options is null ? Options : options(Options);
-        builder.Services.AddBinPurge("recipes", "shopping_entries", "shopping_lists", "stock_lots");        // the housekeeping of the bin (decision 484): what went into it more than 30 days ago is removed
+        builder.Services.AddBinPurge("recipes", "shopping_entries", "shopping_lists", "stock_lots", "meals");        // the housekeeping of the bin (decision 484): what went into it more than 30 days ago is removed
         builder.Services.AddScoped<IHintNames, HintNames>();        // the name in the toast of a delete (decision 571), only if the person may read the thing
         builder.AddBase(definition);
         var app = builder.Build();
@@ -73,7 +76,7 @@ public static class CookHost
         var hub = app.Services.GetRequiredService<LiveHub>();
         app.Services.GetRequiredService<WriteNotifier>().Subscribe(done =>
         {
-            if (done.Service.Namespace is "Cook.Shopping" or "Cook.Recipes" or "Cook.Stock") hub.PublishRegion("list", "list");
+            if (done.Service.Namespace is "Cook.Shopping" or "Cook.Recipes" or "Cook.Stock" or "Cook.Week") hub.PublishRegion("list", "list");
         });
     }
 
