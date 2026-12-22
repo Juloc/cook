@@ -6,3 +6,12 @@
 /rezepte/{{select id from recipes order by name, id limit 1}}/edit
 /account
 /settings/appearance
+/liste
+/liste?list={{select id from shopping_lists order by position desc limit 1}}
+/liste/eintrag/{{select id from shopping_entries order by id limit 1}}
+/rezepte/{{select id from recipes order by name, id limit 1}}/liste
+/settings/aisles
+/settings/aisles/new
+/settings/aisles/{{select id from aisles order by position limit 1}}
+/settings/lists
+/settings/lists/{{select id from shopping_lists order by position limit 1}}

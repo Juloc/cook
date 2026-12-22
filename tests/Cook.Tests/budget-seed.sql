@@ -9,5 +9,13 @@ i as (
   select r.id, p, 200, 'g', 'Rice ' || p, '200 g Rice ' || p from r, generate_series(0, 2) p),
 s as (
   insert into recipe_steps (recipe_id, position, text)
-  select r.id, p, 'Step ' || p from r, generate_series(0, 2) p)
+  select r.id, p, 'Step ' || p from r, generate_series(0, 2) p),
+-- 10 000 things on the first shopping list
+t as (
+  insert into things (id, name)
+  select gen_random_uuid(), 'Thing ' || g from generate_series(1, 10000) g
+  returning id),
+e as (
+  insert into shopping_entries (id, list_id, thing_id, amount, added_by)
+  select gen_random_uuid(), (select id from shopping_lists order by position limit 1), t.id, '200 g', $1 from t)
 select 1;

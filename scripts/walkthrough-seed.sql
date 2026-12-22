@@ -19,3 +19,19 @@ select r.id, s.position, s.text from recipes r, (values
   (1, 'Add the curry powder and stir for a minute.'),
   (2, 'Add the lentils and the coconut milk and simmer for 20 minutes.'),
   (3, 'Season with salt and serve with rice.')) as s(position, text);
+-- the shopping list: a long second list name, an aisle for most things, a long thing name, a ticked group, one row that comes from a recipe
+insert into shopping_lists (id, name, position)
+values ('00000000-0000-7000-8000-000000000201', 'Hardware store and everything else that does not fit into the weekly shop', 2);
+insert into things (id, name, aisle_id)
+select ('00000000-0000-7000-8000-0000000003' || lpad(t.n::text, 2, '0'))::uuid, t.name, (select id from aisles where name = t.aisle)
+from (values (1, 'Milk', 'Kühlregal'), (2, 'Feta', 'Kühlregal'), (3, 'Onions', 'Obst & Gemüse'), (4, 'Bread', 'Brot & Backwaren'),
+             (5, 'Washing powder for the delicate things that shrink when they are looked at', 'Haushalt & Putzmittel'), (6, 'Toothpaste', 'Drogerie'),
+             (7, 'Batteries', null), (8, 'Red lentils', 'Vorratsschrank')) as t(n, name, aisle);
+insert into shopping_entries (id, list_id, thing_id, amount, note, source_kind, source_id, added_by, ticked_at, ticked_by)
+select ('00000000-0000-7000-8000-0000000004' || lpad(t.n::text, 2, '0'))::uuid, (select id from shopping_lists where position = 1),
+       ('00000000-0000-7000-8000-0000000003' || lpad(t.n::text, 2, '0'))::uuid, t.amount, t.note, t.kind,
+       case when t.kind = 'recipe' then '00000000-0000-7000-8000-000000000001'::uuid end, u.id,
+       case when t.ticked then now() end, case when t.ticked then u.id end
+from (values (1, '3', '', '', false), (2, '200 g', '', '', false), (3, '2', '', '', false), (4, '1', 'the dark one, sliced', '', true),
+             (5, '1 Pck', '', '', false), (6, '', '', '', true), (7, '4', '', '', false), (8, '200 g', '', 'recipe', false)) as t(n, amount, note, kind, ticked),
+     (select id from users order by created_at limit 1) as u;

@@ -1,5 +1,6 @@
 # cook: state (2026-12-22)
 
+**Shopping list** (branch `feat/einkaufsliste`, not merged into `dev`): migration 005 (things, aisles, lists, entries with a row version), page Liste with live rows, ingredients from a recipe, settings for aisles and lists, list tools. Tick and untick set a state on a row version (done, already, outdated): the offline part of base will use these services. Not built: stock, "low in stock", shop mode, offline, barcode, prices. Base parts missing: a textarea that sends with a key and keeps the cursor after a post; a row group with a title of data.
 **Phase:** building. The app is now **Haushalt** (Household): one app for recipes, shopping list, stock and week; the repository, project and namespaces stay `Cook`. Base 2.0.1-dev.68.
 
 - Plan: the planning notes outside the repository; in the repository `docs/PLAN.md` (recipes, decisions 1-11 of 2026-12-13) with a note on top, `docs/FEATURES.md`.

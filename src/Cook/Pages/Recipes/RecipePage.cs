@@ -12,10 +12,12 @@ public sealed class RecipePage(ReadRecipe read) : Page
 {
     private RecipeDetail _r = new(Guid.Empty, "", "", 0, 0, 0, 0, "", 0, false, false, 0, [], []);
     private bool _canWrite;
+    private bool _canList;
 
     public override async ValueTask Load(PageContext c)
     {
         _canWrite = c.Allows("recipes.write");
+        _canList = c.Allows("list.write");
         var result = await c.Run(read, c.RouteGuid("id") ?? Guid.Empty);
         if (!result.Ok) { c.Fail(result.Error!); return; }
         _r = result.Value;
@@ -79,9 +81,14 @@ public sealed class RecipePage(ReadRecipe read) : Page
         if (ingredients is not null && steps is not null) page.Add(new PanelRow((1, ingredients), (2, steps)));
         else if ((ingredients ?? steps) is { } only) page.Add(only);
 
-        if (!_canWrite) return;
-        page.Add(new ActionBar(null, null,
-            new LinkButton($"/rezepte/{id}/edit", "common.edit", ButtonKind.Primary) { IconName = Ic.Edit, Dialog = true },
-            new PostButton($"/rezepte/{id}/trash", "common.delete") { Kind = ButtonKind.QuietDanger, Mini = false, IconName = Ic.Trash, Fields = [("next", "/")] }));
+        List<IComponent> actions = [];
+        if (_canList && _r.Ingredients.Count > 0)
+            actions.Add(new LinkButton($"/rezepte/{id}/liste", "list.from_recipe", _canWrite ? ButtonKind.Tonal : ButtonKind.Primary) { IconName = Ic.List, Dialog = true });
+        if (_canWrite)
+        {
+            actions.Add(new LinkButton($"/rezepte/{id}/edit", "common.edit", ButtonKind.Primary) { IconName = Ic.Edit, Dialog = true });
+            actions.Add(new PostButton($"/rezepte/{id}/trash", "common.delete") { Kind = ButtonKind.QuietDanger, Mini = false, IconName = Ic.Trash, Fields = [("next", "/")] });
+        }
+        if (actions.Count > 0) page.Add(new ActionBar(null, null, [.. actions]));
     }
 }
