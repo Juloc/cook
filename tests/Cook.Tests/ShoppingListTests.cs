@@ -11,7 +11,7 @@ namespace Cook.Tests;
 
 public class ShoppingListTests
 {
-    private static async Task<Result<TOut>> RunAs<TIn, TOut, TService>(AppKit kit, (Guid Id, string Token) person, TIn input) where TService : Service<TIn, TOut>
+    internal static async Task<Result<TOut>> RunAs<TIn, TOut, TService>(AppKit kit, (Guid Id, string Token) person, TIn input) where TService : Service<TIn, TOut>
     {
         await using var scope = kit.App.Services.CreateAsyncScope();
         var run = scope.ServiceProvider.GetRequiredService<RequestScope>();

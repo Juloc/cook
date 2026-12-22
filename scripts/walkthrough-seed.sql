@@ -35,3 +35,26 @@ select ('00000000-0000-7000-8000-0000000004' || lpad(t.n::text, 2, '0'))::uuid, 
 from (values (1, '3', '', '', false), (2, '200 g', '', '', false), (3, '2', '', '', false), (4, '1', 'the dark one, sliced', '', true),
              (5, '1 Pck', '', '', false), (6, '', '', '', true), (7, '4', '', '', false), (8, '200 g', '', 'recipe', false)) as t(n, amount, note, kind, ticked),
      (select id from users order by created_at limit 1) as u;
+-- the stock: food and other things in every state (ok, low, empty, running out, frozen), several units, a long name, lots that are opened; some low ones are on no list
+insert into things (id, name, edible, aisle_id)
+select ('00000000-0000-7000-8000-0000000006' || lpad(t.n::text, 2, '0'))::uuid, t.name, t.edible, (select id from aisles where name = t.aisle)
+from (values (1, 'Eggs', true, 'Kühlregal'), (2, 'Coffee', true, null), (3, 'Yoghurt', true, 'Kühlregal'), (4, 'Peas', true, 'Tiefkühl'),
+             (5, 'Refill pouches of the dishwashing liquid with a name that goes on for longer than a phone is wide', false, 'Haushalt & Putzmittel'), (6, 'Soap', false, 'Drogerie')) as t(n, name, edible, aisle);
+update things set tracked = true where id in (select id from things where id::text like '00000000-0000-7000-8000-0000000006%')
+  or id in (select id from things where name in ('Milk', 'Batteries', 'Red lentils', 'Washing powder for the delicate things that shrink when they are looked at'));
+update things t set min_quantity = m.min, min_unit = m.unit from (values ('Eggs', 6, ''), ('Coffee', 1, 'Pck'), ('Milk', 2, 'l'), ('Red lentils', 500, 'g'), ('Soap', 2, '')) as m(name, min, unit) where t.name = m.name;
+update things set place_id = (select id from places where name = 'Vorratsschrank') where name = 'Coffee';
+insert into stock_lots (id, thing_id, place_id, quantity, unit, best_before, opened_on, frozen_on)
+select ('00000000-0000-7000-8000-0000000007' || lpad(l.n::text, 2, '0'))::uuid, (select id from things where name = l.name), (select id from places where name = l.place),
+       l.quantity, l.unit, current_date + l.due, case when l.opened then current_date end, case when l.frozen then current_date - 20 end
+from (values (1, 'Eggs', 'Kühlschrank', 2, '', 13, false, false), (2, 'Milk', 'Kühlschrank', 2, 'l', 4, true, false), (3, 'Milk', 'Keller', 1, 'Pck', 60, false, false),
+             (4, 'Yoghurt', 'Kühlschrank', 4, '', 1, false, false), (5, 'Peas', 'Gefrierschrank', 450, 'g', null, false, true), (6, 'Red lentils', 'Vorratsschrank', 800, 'g', 400, false, false),
+             (7, 'Batteries', null, 8, '', null, false, false), (8, 'Washing powder for the delicate things that shrink when they are looked at', 'Abstellraum', 1, '', null, true, false)) as l(n, name, place, quantity, unit, due, opened, frozen);
+insert into stock_lots (id, thing_id, place_id, quantity, unit)
+select '00000000-0000-7000-8000-000000000720', id, (select id from places where name = 'Bad'), 3, 'Pck' from things where id = '00000000-0000-7000-8000-000000000605';
+-- a finished shopping run whose things are still offered to the stock
+insert into shopping_entries (id, list_id, thing_id, amount, run_id, deleted_at, ticked_at, ticked_by, added_by)
+select ('00000000-0000-7000-8000-0000000008' || lpad(t.n::text, 2, '0'))::uuid, (select id from shopping_lists where position = 1), (select id from things where name = t.name),
+       t.amount, '00000000-0000-7000-8000-000000000501', now(), now(), u.id, u.id
+from (values (1, 'Milk', '2 l'), (2, 'Soap', ''), (3, 'Washing powder for the delicate things that shrink when they are looked at', '1 Pck')) as t(n, name, amount),
+     (select id from users order by created_at limit 1) as u;

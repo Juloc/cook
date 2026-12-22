@@ -16,3 +16,18 @@
 /settings/aisles/{{select id from aisles order by position limit 1}}
 /settings/lists
 /settings/lists/{{select id from shopping_lists order by position limit 1}}
+/vorrat
+/vorrat?state=low&state=empty&sort=state&dir=asc
+/vorrat?sort=due&dir=desc
+/vorrat/orte
+/vorrat/dazu
+/vorrat/00000000-0000-7000-8000-000000000305
+/vorrat/00000000-0000-7000-8000-000000000305/dazu
+/vorrat/00000000-0000-7000-8000-000000000305/verbraucht
+/vorrat/00000000-0000-7000-8000-000000000305/wegwerfen
+/vorrat/00000000-0000-7000-8000-000000000305/edit
+/vorrat/posten/{{select id from stock_lots order by id limit 1}}
+/liste/fertig/00000000-0000-7000-8000-000000000501
+/settings/places
+/settings/places/new
+/settings/places/{{select id from places order by position limit 1}}
