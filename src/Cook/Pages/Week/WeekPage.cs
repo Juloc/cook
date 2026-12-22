@@ -67,7 +67,7 @@ public sealed class WeekPage(ReadWeek read, ReadShoppingNeeds needs) : Page
     private Card DayCard(DateOnly day)
     {
         var today = day == _week.Today;
-        var head = new El(Tag.H2, new DayName(day, today)).Class("ct");
+        var head = new El(Tag.H2, new DayName(day, today));
         // the focus on load brings today into view on a phone, without a script
         if (today) head.Set(Attr.Tabindex, "-1").Flag(Attr.Autofocus);
         List<IComponent> parts = [head];
@@ -79,7 +79,7 @@ public sealed class WeekPage(ReadWeek read, ReadShoppingNeeds needs) : Page
             else if (meal is Slots.Lunch or Slots.Dinner)
                 parts.Add(_canPlan
                     ? new LinkButton("/woche/neu?tag=" + WeekWords.Iso(day) + "&mahlzeit=" + meal, WeekWords.Name(meal), ButtonKind.Quiet) { IconName = Ic.Plus, Dialog = true, Mini = true }
-                    : new El(Tag.P, new Say(WeekWords.Name(meal) + ".none")).Class("rm"));
+                    : new El(Tag.P, new Say(WeekWords.Name(meal) + ".none")));
         }
         return new Card(null, [.. parts]) { Id = "tag-" + WeekWords.Iso(day) };
     }
