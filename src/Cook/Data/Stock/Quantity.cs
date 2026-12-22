@@ -4,7 +4,7 @@ using Cook.Shopping;
 
 namespace Cook.Stock;
 
-/// <summary>A number with its unit ("6", "500 g", "1,5 l", "3 Rollen"). Units are compared without case and never converted. Pure.</summary>
+/// <summary>A number with its unit ("6", "500 g", "1,5 l", "3 Rollen"). Units are compared without case; weight and volume convert (<see cref="Base"/>). Pure.</summary>
 public static partial class Quantity
 {
     public const decimal Max = 1_000_000;
@@ -38,5 +38,24 @@ public static partial class Quantity
 
     public static string Text(decimal number, string unit) => ListLines.AmountText(number, unit);
 
-    public static bool SameUnit(string a, string b) => string.Equals(a, b, StringComparison.OrdinalIgnoreCase);
+    /// <summary>The unit an amount is counted in: g for mg, g and kg; ml for ml, cl, dl and l; every other unit only itself. The same table as <c>unit_base</c> in the database.</summary>
+    public static string Base(string unit) => unit.ToLowerInvariant() switch
+    {
+        "mg" or "g" or "kg" => "g",
+        "ml" or "cl" or "dl" or "l" => "ml",
+        var other => other,
+    };
+
+    /// <summary>How many of <see cref="Base"/> one of this unit is. The same table as <c>unit_factor</c> in the database.</summary>
+    public static decimal Factor(string unit) => unit.ToLowerInvariant() switch
+    {
+        "mg" => 0.001m,
+        "kg" or "l" => 1000m,
+        "cl" => 10m,
+        "dl" => 100m,
+        _ => 1m,
+    };
+
+    /// <summary>A converted missing amount, rounded up to the three decimals an amount is written with, so a remainder never reads "0".</summary>
+    public static decimal Up(decimal number) => Math.Ceiling(number * 1000) / 1000;
 }
