@@ -1,6 +1,0 @@
-/* The grid of recipe cards: two columns on a phone, more where there is room. Layout only, no colours (COLOR-01). */
-.rgrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s3); margin-block: var(--s3); }
-@media (min-width: 720px) { .rgrid { grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); } }
-.rtile-name { margin: 0; overflow-wrap: anywhere; }
-.rtile-meta, .rtile-foot { display: flex; align-items: center; gap: var(--s2); margin: 0; }
-.rtile-foot { justify-content: space-between; }

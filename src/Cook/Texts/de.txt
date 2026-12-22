@@ -1,8 +1,6 @@
-# Die Texte von Kochbuch (Deutsch). Dieselben Schlüssel wie en.txt.
+# Die Texte von Haushalt (Deutsch). Dieselben Schlüssel wie en.txt.
 nav.recipes = Rezepte
-nav.week = Woche
 recipes.title = Rezepte
-recipes.sub = Die Rezepte des Haushalts.
 recipes.search = In den Rezepten suchen: Name oder Zutat
 recipes.filter = Zeigen
 recipes.filter.all = Alle
@@ -18,8 +16,8 @@ recipes.minutes = {n} Min
 recipes.favourite = Liebling
 recipes.col.name = Name
 recipes.col.description = Beschreibung
-recipes.time = Zeit
 recipes.servings = Portionen
+recipes.servings_n = {n} Portionen
 recipes.prep = Vorbereiten (Minuten)
 recipes.cook = Kochen (Minuten)
 recipes.rating = Bewertung
@@ -29,12 +27,8 @@ recipes.ingredients = Zutaten
 recipes.ingredients_hint = Eine Zutat pro Zeile, zum Beispiel „200 g Reis“, „1 Zwiebel“ oder „2 EL Öl“.
 recipes.steps = Zubereitung
 recipes.steps_hint = Ein Schritt pro Zeile, oder Schritte mit einer Leerzeile trennen.
-recipes.visibility = Sichtbar für
 recipes.private = Nur für dich
 recipes.private_only = Privates Rezept, nur für mich sichtbar
-week.title = Woche
-week.soon = Wochenplan kommt bald
-week.soon_text = Hier planst du bald, was in dieser Woche gekocht wird.
 hint.saved = Rezept gespeichert.
 hint.recipe_changed = Rezept geändert.
 hint.deleted = Rezept „{name}“ gelöscht.

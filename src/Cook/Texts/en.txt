@@ -1,8 +1,6 @@
-# The texts of Kochbuch (English). The same keys as de.txt.
+# The texts of Household (English). The same keys as de.txt.
 nav.recipes = Recipes
-nav.week = Week
 recipes.title = Recipes
-recipes.sub = The household's recipes.
 recipes.search = Search recipes: name or ingredient
 recipes.filter = Show
 recipes.filter.all = All
@@ -18,8 +16,8 @@ recipes.minutes = {n} min
 recipes.favourite = Favourite
 recipes.col.name = Name
 recipes.col.description = Description
-recipes.time = Time
 recipes.servings = Servings
+recipes.servings_n = {n} servings
 recipes.prep = Preparation (minutes)
 recipes.cook = Cooking (minutes)
 recipes.rating = Rating
@@ -29,12 +27,8 @@ recipes.ingredients = Ingredients
 recipes.ingredients_hint = One ingredient per line, for example "200 g rice", "1 onion" or "2 tbsp oil".
 recipes.steps = Steps
 recipes.steps_hint = One step per line, or separate steps with a blank line.
-recipes.visibility = Visible to
 recipes.private = Only you
 recipes.private_only = Private recipe, only visible to me
-week.title = Week
-week.soon = Week plan coming soon
-week.soon_text = Soon you plan here what is cooked this week.
 hint.saved = Recipe saved.
 hint.recipe_changed = Recipe changed.
 hint.deleted = Recipe "{name}" deleted.
