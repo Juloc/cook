@@ -57,14 +57,9 @@ internal sealed class ShoppingRows(ListView view, bool canWrite, string address)
             }.Write(ref h);
             return;
         }
-        // a reader sees the same row without the ring and without a way into the dialog
-        h.Open(Tag.Span); h.Class("tick-cell"u8); if (e.InCart) h.Class("is-done"u8);
-        h.Open(Tag.Span); h.Class("tick-main"u8);
-        h.Open(Tag.Span); h.Class("tick-title"u8); if (e.InCart) h.Class("done"u8); h.Text(e.Name); h.Close(Tag.Span);
-        h.Open(Tag.Span); h.Class("tick-sub"u8);
-        foreach (var part in meta) { h.Open(Tag.Span); h.Text(part.Text); h.Close(Tag.Span); }
-        h.Close(Tag.Span);
-        h.Close(Tag.Span);
-        h.Close(Tag.Span);
+        // a reader sees the same words without the ring and without a way into the dialog (the cart is its own group)
+        h.Text(e.Name);
+        if (meta.Count == 0) return;
+        h.Open(Tag.P); h.Text(string.Join(" · ", meta.Select(m => m.Text))); h.Close(Tag.P);
     }
 }
