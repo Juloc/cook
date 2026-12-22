@@ -103,6 +103,40 @@ public class RecipeAccessTests
         Assert.Equal(2, (await RunAs<Guid, RecipeDetail, ReadRecipe>(kit, a, id)).Value.Ingredients.Count);
     }
 
+    [Fact]
+    public async Task The_list_filters_by_time_and_sorts_and_pages_by_cursor()
+    {
+        await using var kit = await AppKit.StartAsync();
+        var a = await kit.AddPersonAsync("Person A", "member");
+        foreach (var (name, minutes) in new[] { ("Slow", "90"), ("Quick", "20"), ("Unknown", ""), ("Middle", "45") })
+            Assert.True((await RunAs<RecipeForm, Guid, CreateRecipe>(kit, a, Form(name, false) with { PrepMin = "", CookMin = minutes })).Ok);
+
+        async Task<List<string>> All(RecipesQuery query)
+        {
+            var names = new List<string>();
+            string? after = null;
+            do
+            {
+                var page = (await RunAs<RecipesQuery, Page<RecipeRow>, ReadRecipes>(kit, a, query with { After = after, Limit = 1 })).Value;
+                names.AddRange(page.Items.Select(r => r.Name));
+                after = page.Next;
+            }
+            while (after is not null);
+            return names;
+        }
+
+        Assert.Equal(["Middle", "Quick", "Slow", "Unknown"], await All(new RecipesQuery()));
+        Assert.Equal(["Quick", "Middle", "Slow", "Unknown"], await All(new RecipesQuery(Sort: "time")));
+        Assert.Equal(["Slow", "Middle", "Quick", "Unknown"], await All(new RecipesQuery(Sort: "time", Descending: true)));
+        Assert.Equal(["Quick"], await All(new RecipesQuery(MaxMinutes: 30)));
+        Assert.Equal(["Middle", "Quick"], await All(new RecipesQuery(MaxMinutes: 60)));
+
+        // a cursor of another order is the start of the list, not an error
+        var byName = (await RunAs<RecipesQuery, Page<RecipeRow>, ReadRecipes>(kit, a, new RecipesQuery(Limit: 1))).Value;
+        var byTime = (await RunAs<RecipesQuery, Page<RecipeRow>, ReadRecipes>(kit, a, new RecipesQuery(After: byName.Next, Limit: 1, Sort: "time"))).Value;
+        Assert.Equal("Quick", byTime.Items[0].Name);
+    }
+
     private static void AssertNotFound<T>(Result<T> result)
     {
         Assert.False(result.Ok);
